@@ -1,8 +1,10 @@
 <!doctype html><meta charset=utf-8><title>Echoes of the Last Signal</title>
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:#102328;color:#fff8df;font:15px/1.55 system-ui}canvas,#veil,main{position:absolute;inset:0}#veil{pointer-events:none;background:radial-gradient(transparent 45%,#00191f88)}main{background:linear-gradient(90deg,#06181ff5,#071e24cc 38%,transparent 90%);padding:7vh 6vw;overflow:auto}section{max-width:550px}h1{font:900 clamp(45px,6vw,96px)/.93 Arial;letter-spacing:-.06em;margin:5vh 0}b,small,label{font:bold 13px monospace;letter-spacing:1.5px;color:#ffcb76}button{font:bold 14px system-ui;color:inherit;background:#173335ed;border:1px solid #78928d;padding:12px 17px;margin:4px;cursor:pointer}button:hover,button:first-of-type{background:#ffd082;color:#142625}aside{position:absolute;padding:14px 20px;background:#091d22ce;border-left:3px solid #ffcb76;white-space:pre-line}#job{top:4%;left:3%}#stats{bottom:4%;left:3%}#radio{bottom:13%;left:25%;width:50%;text-align:center}#dot,#hint,#mark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-shadow:0 1px 4px black;font:bold 18px monospace}#hint{top:63%;background:#071d21cc;font-size:14px}#mark{color:#ffcd65;top:14%}#map{position:relative;background:#142f32}#log{max-height:32vh;overflow:auto}p{max-width:450px}
-</style>
-<div id=veil></div><div id=hud hidden><aside id=job></aside><aside id=stats></aside><aside id=radio hidden></aside><div id=dot>+</div><div id=mark></div><div id=hint></div></div><main id=panel></main>
+article{padding:14px 0;border-bottom:1px solid #69868466}section{max-width:610px}main{background:linear-gradient(90deg,#06181ffa,#071e24e8 41%,transparent 97%)}#job strong{font-size:21px}#job small{font-size:11px;color:#a9ceca}#job{font-size:14px;line-height:1.7;border-radius:3px}#radio{bottom:6%;width:44%;left:29%;font-size:16px;background:#08171cef;border:0;border-top:2px solid #f2be65}#hint:not(:empty){padding:7px 14px;border-radius:4px}#mark{background:#0c191faa;padding:5px 9px;border-radius:5px}#stats{font:13px/1.7 monospace}h1{font-size:clamp(40px,5.8vw,85px);margin:3vh 0}#veil{background:radial-gradient(transparent 52%,#03131670)}@media(max-width:930px){#radio{bottom:20%;left:18%;width:64%}}#radar{inset:22px 22px auto auto;width:min(22vw,185px);height:auto;border:2px solid #a2ffdb;border-radius:50%;box-shadow:0 4px 20px #00141999}#map{width:min(90%,440px);height:auto;cursor:crosshair;display:block}#mark{top:7%;color:#66ffd1}#stats{font-size:12px}#stats b{font-size:11px}#job{max-width:32vw}#hint{color:#acffe9}#radio{bottom:17%}body{font-family:Arial,sans-serif}#radio{bottom:3%;left:35%;width:40%;padding:9px 11px;font-size:14px}#stats{left:1%;bottom:3%;padding:10px}#job{padding:10px 14px;left:2%}#mark{font-size:15px}#hint{top:58%}#radar{width:min(19vw,175px)}@media(max-width:900px){#stats{font-size:10px}#stats b{font-size:9px}#radio{left:41%;width:54%;font-size:12px}#job{font-size:12px}#job strong{font-size:16px}} #stats{max-width:32vw;white-space:pre-line;overflow-wrap:anywhere}#stats b{letter-spacing:.55px}#radio{left:36%;width:42%}
+
+#map{width:min(100%,460px);border-radius:12px;border:1px solid #547573}button:disabled{filter:grayscale(1);opacity:.52;cursor:default}.row{display:grid;grid-template-columns:1fr auto auto;align-items:center;border-bottom:1px solid #60747077}.row button{min-width:95px;padding:8px}section{background:#08191ee8;padding:20px;border-radius:12px}main{padding:3vh 4vw}h1{font-size:clamp(39px,5vw,78px)}#mark{white-space:nowrap}#hint{max-width:68%;text-align:center} </style>
+<div id=veil></div><div id=hud hidden><canvas id=radar width=340 height=340></canvas><aside id=job></aside><aside id=stats></aside><aside id=radio hidden></aside><div id=dot>+</div><div id=mark></div><div id=hint></div></div><main id=panel></main>
 <script>
 console.warn( 'Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation' );
 /**
@@ -17,46 +19,188 @@ document.body.prepend(R.domElement);S.add(C);C.rotation.order='YXZ'
 function clockReset(){if(typeof window.startedGame!=="undefined")clock=0}
 onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight);clockReset();R.setPixelRatio(Math.min(1,1250/innerWidth))};onresize()
 S.background=new T.Color(0xffdeb0);S.fog=new T.FogExp2(0xffdfbb,.014)
-S.add(new T.HemisphereLight(0xfff6e4,0x798080,1.1))
-let sun=new T.DirectionalLight(0xffda99,1.55);S.add(sun,sun.target);sun.castShadow=true;R.shadowMap.enabled=true;R.shadowMap.autoUpdate=false;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,far:180});sun.shadow.bias=-.0004
-let seed=91,r=()=> (seed=seed*16807%2147483647)/2147483647,pick=a=>a[Math.floor(r()*a.length)],box=new T.BoxGeometry(),pine=new T.ConeGeometry(.5,1,8),rock=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),batches=new Map,blocks=[],tmp=new T.Object3D
+S.add(new T.HemisphereLight(0xfff6e4,0x939c98,1.24))
+let sun=new T.DirectionalLight(0xffda99,1.55);S.add(sun,sun.target);sun.castShadow=true;R.shadowMap.enabled=true;R.shadowMap.autoUpdate=false;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,far:180});sun.shadow.bias=-.00018;sun.shadow.normalBias=.035;R.shadowMap.type=T.PCFSoftShadowMap
+let city=1+Math.floor(Math.random()*2000000000);try{city=Number(localStorage.frontierSeed)||city;localStorage.frontierSeed=city}catch{}
+let seed=city,r=()=> (seed=seed*16807%2147483647)/2147483647,pick=a=>a[Math.floor(r()*a.length)],box=new T.BoxGeometry(),pine=new T.ConeGeometry(.5,1,8),rock=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),batches=new Map,blocks=[],tmp=new T.Object3D
 function add(x,y,z,w,h,d,c,g=box,solid=false,rot=0){tmp.position.set(x,y,z);tmp.rotation.set(0,rot,0);tmp.scale.set(w,h,d);tmp.updateMatrix();if(!batches.has(g))batches.set(g,[]);batches.get(g).push([tmp.matrix.clone(),new T.Color(c)]);if(solid)blocks.push([x,z,w/2,d/2,h+y-h/2])}
 function mesh(g,c,parent=S,lit=true){let m=new T.Mesh(g,lit?new T.MeshLambertMaterial({color:c}):new T.MeshBasicMaterial({color:c}));parent.add(m);return m}
 function part(parent,x,y,z,w,h,d,c,g=box,lit=true){let m=mesh(g,c,parent,lit);m.position.set(x,y,z);m.scale.set(w,h,d);return m}
 let sky=mesh(new T.SphereGeometry(290,32,24),0xffffff);sky.material=new T.ShaderMaterial({side:T.BackSide,uniforms:{wet:{value:0}},vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v;uniform float wet;void main(){vec3 n=normalize(v);float s=max(dot(n,normalize(vec3(.45,.36,-1.))),0.);vec3 c=mix(vec3(1.,.87,.70),vec3(.17,.46,.59),smoothstep(0.,.65,n.y));gl_FragColor=vec4(mix(c+vec3(1.,.63,.25)*(pow(s,20.)*.5+pow(s,900.)),vec3(.39,.51,.56),wet),1.);}'})
+const randomArt=(()=>{let n=551;return ()=> (n=n*16807%2147483647)/2147483647})()
+function paint(size,draw){let el=document.createElement('canvas');el.width=el.height=size;let g=el.getContext('2d');draw(g,size,randomArt);let map=new T.CanvasTexture(el);map.anisotropy=4;map.wrapS=map.wrapT=T.RepeatWrapping;map.encoding=T.sRGBEncoding;return map}
+const grain=paint(512,(g,n,u)=>{
+g.fillStyle='#d6d4ce';g.fillRect(0,0,n,n)
+for(let i=0;i<65000;i++){let w=i<600?40*u():2*u();g.fillStyle=u()<.5?'rgba(24,20,18,'+(w>2?.025:.24)+')':'#ffffff70';g.fillRect(u()*n,u()*n,w,w)}
+for(let i=0;i<16;i++){let x=n*u(),y=n*u();g.beginPath();g.moveTo(x,y);for(let j=0;j<22;j++)g.lineTo(x+=u()*9-4,y+=u()*5);g.strokeStyle='#28231b69';g.lineWidth=u()*1.5;g.stroke()}
+})
+function textured(m){m.map=grain;m.onBeforeCompile=s=>{s.vertexShader='varying vec3 worldTex;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nworldTex=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader='varying vec3 worldTex;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec2 uvw=vec2(worldTex.x+worldTex.y*.81,worldTex.z+worldTex.y*.54);vec3 pat=texture2D(map,uvw*.21).rgb;diffuseColor.rgb*=mix(vec3(.46),vec3(1.32),pat)*(.76+.4*texture2D(map,uvw*.043).r);`)};return m}
+let leaf=paint(256,(g,n,u)=>{
+function branch(x,y,len,angle,depth){let dx=Math.sin(angle)*len,dy=-Math.cos(angle)*len;g.strokeStyle='#685c43';g.lineWidth=depth*.85;g.beginPath();g.moveTo(x,y);g.lineTo(x+dx,y+dy);g.stroke();if(depth>1)for(let j=-1;j<=1;j++)branch(x+dx,y+dy,len*.66,angle+j*.72+u()*.45-.23,depth-1);else for(let j=0;j<20;j++){g.fillStyle=['#cada76','#658541','#92a956','#4e692c'][Math.floor(u()*4)];g.beginPath();g.ellipse(x+dx+u()*35-17,y+dy+u()*27-13,2+u()*3,5+u()*6,6*u(),0,7);g.fill()}}
+branch(128,250,78,0,5)})
+let leaves=[],glass=[],placards=[]
+function detail(x,y,z,w,h,d,c,g=box,rot=0){add(x,y,z,w,h,d,c,g,false,rot)}
+function foliage(x,y,z,w,h,rot,lean=0){tmp.position.set(x,y,z);tmp.scale.set(w,h,1);tmp.rotation.set(lean,rot,0,'YXZ');tmp.updateMatrix();leaves.push(tmp.matrix.clone())}
+function tree(x,z,h){
+let evergreen=x<-40&&r()<.55
+add(x,h*.37,z,.31+h*.019,h*.74,.31+h*.019,0x513f31,trunk,true)
+for(let k=0;k<6;k++){let a=k*2.4;detail(x+Math.sin(a)*h*.049,h*(.37+k*.06),z+Math.cos(a)*h*.049,.13,h*.245,.13,0x524333,trunk,a);tmp.rotation.set(.7,a,0,'YXZ');tmp.updateMatrix();batches.get(trunk).at(-1)[0]=tmp.matrix.clone()}
+for(let j=0;j<17;j++){let angle=j*2.4,level=j/17,span=h*(evergreen?.174-.136*level:.215-.072*level),y=h*(evergreen?.19+level*.82:.47+level*.4),ox=Math.sin(angle),oz=Math.cos(angle);foliage(x+ox*span*.53,y,z+oz*span*.53,span*2.6,span*2.25,angle,evergreen?1.86:1.04-level*.46)}
+}
+function sign(x,y,z,str,a=0){let map=paint(256,(g,n)=>{g.fillStyle='#263a37';g.fillRect(0,0,256,256);g.strokeStyle='#e6d6a9';g.lineWidth=6;g.strokeRect(7,7,242,242);g.fillStyle='#efd99e';g.font='bold 51px sans-serif';g.textAlign='center';g.scale(1,2.6);g.fillText(str,128,66,226)})
+let m=mesh(new T.PlaneGeometry(4,1.05),0xffffff);m.material.map=map;m.position.set(x,y,z);m.rotation.y=a}
+function details(){
+let u=randomArt
+for(let {x,z,kind} of lots){
+if(!blocks.some(b=>b[0]===x+5.5&&b[1]===z))continue
+for(let s of [-1,1]){
+for(let j=-5;j<=5;j+=2)detail(x+j,2.94,z+s*5.5,1.96,.72,.16,0x435250)
+detail(x,2.48,z+s*5.5,11,.11,.21,0x252e2c)
+for(let j of [-4,4]){detail(x+j,1.24,z+s*5.5,1.7,2.48,.25,0x323934);for(let k=0;k<13;k++)detail(x+j,.15+k*.18,z+s*5.65,1.65,.035,.06,0x8e8373)}
+if(s===1)sign(x,2.78,z+5.75,kind)
+for(let i=0;i<13;i++){let xx=x+u()*10-5;foliage(xx,3.5-u(),z+s*6,1+u()*2,2+u()*3,s>0?0:Math.PI,3)}
+for(let j=0;j<9;j++){let xx=x+u()*12-6;detail(xx,.18,z+s*(6+u()),u()*1.3,.15+u()*.48,.7,0x8d8878,rock,u()*4)}
+}}
+for(let x=-100;x<=100;x+=20)for(let z=-100;z<60;z+=20){
+for(let s of [-1,1]){detail(x+s*3,.09,z+10,.25,.2,14,0xa39d89);detail(x+10,.09,z+s*3,14,.2,.25,0xa39d89)}
+if(x>=-40&&x<=40)for(let j=-2;j<=2;j++)detail(x+j,.035,z-3.8,.54,.01,1.3,0xbdb9a6)
+let xx=x+2.8,zz=z-5;detail(xx,2.7,zz,.105,5.4,.105,0x333b36,tube);detail(xx-.64,5.38,zz,1.4,.08,.09,0x414c4a);detail(xx-1.3,5.34,zz,.78,.14,.36,0x262c2a);detail(xx-1.3,5.26,zz,.65,.03,.3,0xffde91)
+for(let j=0;j<18;j++){let a=x+(u()>.5?1:-1)*(2.4+u()*1.6),b=z+3+u()*14;foliage(a,.24,b,.75+u(),.35+u()*.73,u()*6,.35)}
+}
+for(let i=0;i<1100;i++){let x=u()*230-115,z=u()*175-115;detail(x,.04,z,.05+u()*.4,.06+u()*.13,.17,0x645446,rock,u()*5)}
+let mat=new T.MeshLambertMaterial({map:leaf,alphaTest:.42,side:T.DoubleSide}),m=new T.InstancedMesh(new T.PlaneGeometry(),mat,leaves.length);leaves.forEach((a,i)=>m.setMatrixAt(i,a));m.castShadow=m.receiveShadow=true;S.add(m)
+}
+
 add(0,-.16,0,270,.3,270,0x64704b)
-for(let i=-120;i<=120;i+=20){
-add(i,0,0,6,.04,260,0x484d47);add(0,.003,i,260,.04,6,0x484d47)
-for(let j=-125;j<126;j+=5)if(j%20){add(i,.026,j,.1,.01,2,0xc3ac75);add(j,.026,i,2,.01,.1,0xc3ac75)}}
+const roads=[],lots=[],edge=n=>Math.abs(n-Math.round(n/20)*20),glassBox=box.clone(),wheel=new T.CylinderGeometry(.5,.5,1,20).rotateZ(Math.PI/2),trunk=new T.CylinderGeometry(.23,.57,1,9)
+function zone(x,z){return z>61?'TIDELANDS':x<-40?'CEDAR BASIN':x>40?z<-21?'IRON YARDS':'FREIGHT TERMINAL':z<-41?'FINANCIAL ROW':z>21?'GARDEN QUARTER':'OLD CITY'}
+for(let i=-120;i<=120;i+=20)for(let j=-110;j<=110;j+=20)for(let horiz of [true,false]){
+let x=horiz?j:i,z=horiz?i:j,kind=z>60?2:x<-40?1:r()<.21&&Math.abs(x)>5?3:0
+roads.push({x,z,horiz,kind})
+let strip=(a,b,w,h,y,c)=>detail(x+(horiz?a:b),y,z+(horiz?b:a),horiz?w:h,.035,horiz?h:w,c)
+strip(0,0,20,kind===1?3.6:6,.014,[0x454644,0x91794d,0x997e5e,0x898d83][kind])
+if(kind===0){for(let k=-8;k<=8;k+=4)strip(k,0,1.65,.087,.04,0xc0a473)
+for(let d of [-1,1]){strip(0,d*2.68,14,.073,.04,0xc6c3a6);for(let k=-6;k<=6;k+=2)strip(k,d*3.53,1.965,1.26,.088,0x939287)}}
+if(kind===2)for(let k=-9;k<=9;k++)strip(k,0,.94,4,.39,0x967c5e)
+if(kind===3)for(let k=-6;k<=6;k+=2)strip(k,0,1.95,5.7,.064,0xabaca0)}
 let sites=[]
 for(let x=-110;x<=110;x+=20)for(let z=-110;z<=110;z+=20){
-sites.push([x-8,z-8])
-if(z>60){if(r()<.5)add(x,1,z,12,2,5,0x715843,box,true);continue}
-if(x<-40)continue
-if(x>40){for(let a of [-3,3]){let h=6+r()*14;add(x+a,h/2,z,5,h,5,0x996047,tube,true);for(let y=1;y<h;y+=3)add(x+a,y,z,5.2,.28,5.2,0x454b4c,tube)}add(x,5,z+3,12,.6,.7,0xbaa477);continue}
-if(r()<.22)continue
-let h=1+Math.floor(r()*7)
-for(let j=0;j<h;j++){
-let y=j*3.6;add(x,y+3.5,z,12,.3,12,0x999586)
-for(let a of [-5,0,5])for(let b of [-5,5]){
-add(x+a,y+1.7,z+b,.8,3.6,.8,0x88877a,box,!j)
-if(j&&r()<.8)add(x+a,y+1,z+b,3,2,.24,0x686e65)
-}
+sites.push([x===-110?-118:x-9,z===-110?-118:z-9])
+if(z>60){if(r()<.75)for(let j=0;j<2;j++){let c=pick([0x924c35,0x445f69,0x796841]);add(x,1.54,z+j*3,10,2.8,2.8,c,box,true);for(let k=-4.9;k<=5;k+=.4)detail(x+k,1.55,z+j*3,.09,2.67,2.94,c)}continue}
+if(x<-40&&r()<.83)continue
+if(x>40&&z<-20&&r()<.74){for(let a of [-3,3]){let h=6+r()*14;add(x+a,h/2,z,5,h,5,0x996047,tube,true);for(let y=1;y<h;y+=3)add(x+a,y,z,5.2,.28,5.2,0x454b4c,tube)}detail(x,5,z+3,12,.6,.7,0xbaa477);continue}
+if(r()<.14&&Math.abs(x)+Math.abs(z)>20)continue
+let kind=x<-40?'LODGE':x>40?pick(['DEPOT','GARAGE','TRANSIT']):z<-41?pick(['OFFICES','HOTEL','OFFICES','HALL']):z>21?pick(['FLATS','MARKET','CAFE','LODGE']):pick(['HOTEL','HOSPITAL','OFFICES','CAFE','FLATS','MARKET','TRANSIT','HALL'])
+let tall=kind==='OFFICES',home=kind==='FLATS',shop=['MARKET','CAFE','GARAGE'].includes(kind),h=tall||kind==='HOTEL'?5+Math.floor(r()*6):shop||kind==='LODGE'||kind==='DEPOT'?1:2+Math.floor(r()*3),H=h*3.6
+let color=pick([0x97745d,0xafab98,0x767970,0x967769,0x8e968f]),accent=({HOSPITAL:0x963128,MARKET:0xb5843a,TRANSIT:0x356773,CAFE:0x8e4325,HOTEL:0x746449})[kind]||0x425152
+lots.push({x,z,kind,h})
 for(let a of [-1,1]){
-add(x+a*5.5,y+1.65,z,.45,3.4,10,0x777a71,box,!j)
-for(let k=-4;k<=4;k+=2){add(x+a*5.76,y+2,z+k,.1,1.9,1.6,pick([0x263639,0x354849,0x65746c]));if(r()<.32)add(x+k,y+2,z+a*5.6,1,4*r()+1,.7,0x486235,rock)}
+add(x+a*5.5,H/2,z,.51,H,10,color,box,true)
+for(let b of [-1,1])add(x+a*5,1.7,z+b*5,.7,3.4,.7,0x938e81,box,true)
+for(let j=0;j<h;j++){
+let y=j*3.6
+if(j)detail(x,y+1.72,z+a*5.4,11,3.45,.3,home?0x9c624a:color)
+for(let k=-4;k<=4;k+=2){
+let tint=pick([0x445964,0x283e48,0x334747,0x60777a,0x414b4a])
+detail(x+a*5.79,y+1.86,z+k,.09,tall?3.26:1.83,1.73,tint,glassBox)
+if(j||Math.abs(k)===2){detail(x+k,y+1.86,z+a*5.63,tall?1.92:1.62,tall?3.26:1.98,.12,tint,glassBox)
+detail(x+k,y+1.89,z+a*5.72,1.75,.055,.085,0x272f30)
+if(j&&!tall)detail(x+k,y+.83,z+a*5.8,1.86,.105,.38,0xc1b8a2)}}
+if(home&&j){detail(x,y+.13,z+a*6.14,6,.17,1.42,color);detail(x,y+1.11,z+a*6.8,6,.065,.06,0x292e2e);for(let k=-3;k<=3;k+=.5)detail(x+k,y+.6,z+a*6.8,.04,1,.04,0x363b3c)}
+if(tall)detail(x+a*5.74,y+1.77,z+a*5.72,.3,3.6,.31,0x7f8681)}
+detail(x,2.55,z+a*6.25,shop?10:5,.16,1.42,accent)
+if(shop)for(let k=-4;k<=4;k++)detail(x+k,2.42,z+a*6.92,.99,.27,.08,k%2?accent:0xe9ce9d)
+if(kind==='HOSPITAL'){detail(x,4.75,z+a*5.98,1.9,1.9,.22,0xf4eedf);for(let d of [0,1])detail(x,4.75,z+a*6.14,d?1.45:.44,d?.44:1.45,.08,0xc63129)}
+if(kind==='HALL')for(let k of [-4,-2,2,4])detail(x+k,3.54,z+a*6.3,.68,7.1,.68,0xcfc9b3,tube)
+detail(x,H+.26,z+a*5.88,12,.53,.23,color)}
+for(let j=1;j<=h;j++)detail(x,j*3.6-.16,z,12,.32,12,tall?0x525d5f:0xb2ae9f)
+detail(x+2,H+.7,z,3,1.4,2,0x737872);detail(x-2,H+1.2,z-2,1.9,2.4,1.9,0x5d5d51,tube)}
+for(let i=sites.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[sites[i],sites[j]]=[sites[j],sites[i]]}
+
+for(let [x,z] of [[-3.52,-5],[3.67,-12],[-3.4,-23],[3.41,-26],[3.5,7]])tree(x,z,9+r()*5)
+for(let i=0;i<2100;i++){
+let x=r()*246-123,z=r()*246-123;if(z>62||edge(x)<3.4||edge(z)<3.4||lots.some(o=>Math.abs(o.x-x)<6&&Math.abs(o.z-z)<6)||x>-40&&r()<.72)continue
+let h=4+r()*10;tree(x,z,h)
+}
+for(let i=0;i<2800;i++){let x=r()*250-125,z=r()*250-125;if(z<62)add(x,.1,z,.1+r(),.1+r()*.55,.28,pick([0x798440,0x56672f,0x89815a]),pine,false,r()*6)}
+for(let i=0;i<80;i++){let x=20*Math.round(r()*10-5)+1.8,z=r()*224-112,c=pick([0x98513a,0x757969,0x474f48])
+if(Math.abs(x)<4&&Math.abs(z-4)<7||edge(z)<4||x<-40||z>60)continue
+let van=i%4===1,taxi=i%4===2
+if(van)c=0xc6c3b4;if(taxi)c=0xbf9333
+if(van){detail(x,1.55,z-.42,1.88,1.21,3.06,c);detail(x,1.65,z+1.13,1.67,.75,.05,0x34454e,glassBox)
+for(let a of [-1,1]){detail(x+a*.95,1.37,z-.42,.04,.19,3.02,0xad3929);detail(x+a*.95,1.8,z+.58,.04,.59,.71,0x324347,glassBox);detail(x+a*.4,2.22,z+.62,.78,.16,.24,a===1?0x933034:0x326899)}}
+if(taxi)detail(x,1.65,z-.1,.56,.26,.25,0xe7bf62)
+for(let a of [-1,1]){
+detail(x,.445,z+a*2.11,.42,.133,.025,0xe8dfcd)
+for(let j=0;j<4;j++)detail(x,.572+j*.06,z+a*2.05,.89,.014,.04,0x90948f)
+detail(x,1.015,z+a*1.51,1.84,.075,.91,c)
+detail(x,1.204,z-.15+a*1.19,1.69,.53,.09,0x414e53,glassBox);tmp.rotation.x=-a*.49;tmp.updateMatrix();batches.get(glassBox).at(-1)[0]=tmp.matrix.clone()
+for(let b of [-1,1]){detail(x+a*1.117,.42,z+b*1.31,.036,.19,.19,0x242b2b,wheel);for(let j=0;j<5;j++){detail(x+a*1.108,.42,z+b*1.31,.023,.42,.031,0x999c94);tmp.rotation.x=j*.63;tmp.updateMatrix();batches.get(box).at(-1)[0]=tmp.matrix.clone()}}}
+add(x,.65,z,1.9,.66,4,c,box,true)
+detail(x,1.17,z-.15,1.72,.51,2.2,0x233336);detail(x,1.465,z-.15,1.79,.095,2.22,c)
+for(let a of [-1,1]){
+detail(x,.38,z+a*2,1.93,.155,.12,0x353738);detail(x,.655,z+a*2,.91,.26,.06,0x292c29)
+detail(x+a*.96,.58,z,.035,.032,3.93,0x353532);detail(x+a*.98,1.12,z+.83,.23,.13,.17,c)
+for(let b of [-1,1]){detail(x+a*.71,.78,z+b*2,.41,.185,.07,b===1?0xf3dcab:0x993832)
+detail(x+a*.858,1.19,z-.15+b*1.07,.095,.54,.11,c)
+detail(x+a*.87,1.2,z-.15,.07,.55,.116,c)
+detail(x+a*.96,.42,z+b*1.31,.25,.84,.84,0x202326,wheel)
+detail(x+a*1.07,.42,z+b*1.31,.086,.49,.49,0x5d6060,wheel)
+detail(x+a*.96,.85,z+b*.56,.035,.052,.23,0xafa893)
+detail(x+a*.96,.68,z+b*1.04,.025,.57,.023,0x353532)}
 }}
-}
-for(let i=0;i<1500;i++){
-let x=r()*246-123,z=r()*246-123;if(z>62||Math.abs(x%20)<3||Math.abs(z%20)<3||x>-40&&r()<.72)continue
-let h=4+r()*10;add(x,h*.35,z,.45,h*.7,.45,0x4b3d31,tube,true)
-for(let j=0;j<4;j++)add(x,h*(.45+j*.15),z,h*(.48-j*.08),h*.49,h*(.48-j*.08),pick([0x254839,0x3d623b,0x58743b,0x365633]),x<-40?pine:rock)
-}
-for(let i=0;i<9500;i++){let x=r()*250-125,z=r()*250-125;if(z<62)add(x,.1,z,.1+r(),.1+r()*.55,.28,pick([0x798440,0x56672f,0x89815a]),pine,false,r()*6)}
-for(let i=0;i<80;i++){let x=20*Math.round(r()*10-5)+1.8,z=r()*224-112;add(x,.65,z,1.9,1,4,pick([0x925336,0x757969,0x474f48]),box,true);add(x,1.3,z,1.72,.77,2,0x26393e);add(x,1.72,z,1.8,.1,2.1,0x847960);for(let a of [-1,1])for(let b of [-1,1])add(x+a,.4,z+b*1.3,.22,.78,.78,0x222726,rock)}
-for(let [g,a] of batches){let m=new T.InstancedMesh(g,new T.MeshLambertMaterial(),a.length);a.forEach(([mat,c],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,c)});m.castShadow=m.receiveShadow=true;S.add(m)}
+let windowMat=new T.MeshPhongMaterial({specular:0xb5dfdf,shininess:28})
+windowMat.onBeforeCompile=s=>{
+s.vertexShader='varying vec3 wpos;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwpos=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;')
+s.fragmentShader='varying vec3 wpos;\n'+s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>').replace('#include <output_fragment>',`
+vec3 eye=normalize(wpos-cameraPosition);
+vec3 ref=reflect(eye,inverseTransformDirection(normal,viewMatrix));
+float az=atan(ref.x,ref.z);
+float skyline=.11+.21*fract(sin(floor(az*21.)*78.73)*238.11);
+vec3 refl=mix(vec3(.056,.094,.105),mix(vec3(.85,.67,.4),vec3(.17,.36,.52),smoothstep(.05,.65,ref.y)),smoothstep(skyline,skyline+.014,ref.y));
+refl+=vec3(.95,.61,.25)*pow(max(dot(ref,normalize(vec3(.45,.36,-1.))),0.),40.);
+outgoingLight=mix(outgoingLight,refl,.48+.24*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.));
+#include <output_fragment>`)}
+details();for(let [g,a] of batches){let m=new T.InstancedMesh(g,g===glassBox?windowMat:textured(new T.MeshLambertMaterial()),a.length);a.forEach(([mat,c],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,c)});m.castShadow=m.receiveShadow=true;S.add(m)}
 let water=part(S,0,.34,96,260,.05,68,0x38828a);water.material.transparent=true;water.material.opacity=.79
 let rain=new T.Group;S.add(rain);for(let i=0;i<130;i++)part(rain,r()*20-10,r()*12,r()*20-10,.012,.38,.012,0xcbdfdf)
+const buffer=new T.WebGLRenderTarget(1,1),screenScene=new T.Scene,flat=new T.OrthographicCamera(-1,1,1,-1,0,1),sunPos=new V(.45,.36,-1).normalize()
+buffer.depthTexture=new T.DepthTexture(1,1)
+const fx={sceneTex:{value:buffer.texture},depthTex:{value:buffer.depthTexture},lightUV:{value:new T.Vector2},amount:{value:0},ratio:{value:1}}
+screenScene.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:fx,vertexShader:'varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`
+varying vec2 st;
+uniform sampler2D sceneTex,depthTex;
+uniform float amount,ratio;
+uniform vec2 lightUV;
+float noise(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+void main(){
+ vec3 col=texture2D(sceneTex,st).rgb;
+ vec2 diff=lightUV-st;
+ float d=length(diff*vec2(ratio,1.));
+ float jitter=noise(gl_FragCoord.xy);
+ float shafts=0.;
+ if(amount>.01){
+ for(int i=0;i<28;i++){
+ float f=(float(i)+jitter)/28.;
+ vec2 at=st+diff*(f*.91);
+ float depth=texture2D(depthTex,at).x;
+ shafts+=smoothstep(.99965,.99993,depth)*(1.-.74*f);
+ }
+ }
+ float nearFade=smoothstep(.88,.997,texture2D(depthTex,st).r);
+ col=pow(max(col,vec3(0.)),vec3(.94))*vec3(1.02,1.04,1.045);
+ col+=vec3(1.,.76,.41)*amount*(shafts*.035*exp(-d*2.8)*nearFade+.17*exp(-d*5.));
+ col+=vec3(.009,.025,.033)*(1.-col);
+ gl_FragColor=vec4(col+(jitter-.5)*.017,1.);
+}`})))
+function renderWorld(wet){
+if(!R.capabilities.isWebGL2&&!R.extensions.has('WEBGL_depth_texture'))return R.render(S,C)
+let w=R.domElement.width,h=R.domElement.height;if(buffer.width!==w||buffer.height!==h)buffer.setSize(w,h)
+R.setRenderTarget(buffer);R.render(S,C);R.setRenderTarget(null)
+let pt=sunPos.clone().multiplyScalar(100).add(C.position).project(C)
+fx.lightUV.value.set(pt.x*.5+.5,pt.y*.5+.5);fx.ratio.value=w/h;fx.amount.value=(1-wet)*Math.max(0,Math.min(1,(1.28-Math.max(Math.abs(pt.x),Math.abs(pt.y)))*4))*(pt.z<1?1:0)
+R.render(screenScene,flat)}
+
 let names=['MARA','KIT','VALE'],story=[
 [0,-14,0,'Someone listening','The woman who taught me to talk kept a chair by the radio. Would you sit a minute?'],
 [-20,-38,1,'The spare chair','Found the night register. All six signed out together. Nobody signed back in.'],
@@ -99,18 +243,20 @@ let packs=[
 'Confirmed.|The station acknowledges.|You have my gratitude.|I will remember this.|You did well.|The line holds.|Another name saved.|Transmission complete.|I trust you.|We have a future.',
 'My name was Elena.|I wore a silver watch.|It stopped at four ten.|The water reached my desk.|I climbed onto the roof.|Someone threw a rope.|I refused it.|That is where my record ends.|But I remember waking up.|Who carried me down?']]
 packs=packs.map(a=>a.map(s=>s.split('|')))
-let fresh=()=>({x:0,z:4,yaw:0,hp:100,med:3,food:2,ammo:[120,180,9],bomb:6,scrap:0,armor:0,power:0,done:[],main:0,id:0,off:-1,mem:[0,0,0],taken:[],log:[],voice:true,kills:0})
+let fresh=()=>({x:0,z:4,yaw:0,hp:100,med:3,food:2,ammo:[120,180,9,80,48,65,160],bomb:6,scrap:0,armor:0,power:0,done:[],main:0,id:0,off:-1,mem:[0,0,0],taken:[],log:[],voice:true,kills:0})
 let p=fresh(),saved=false
-try{let data=localStorage.echoLast5;if(data){p=JSON.parse(data);saved=true}}catch{}
-function save(){try{localStorage.echoLast5=JSON.stringify(p)}catch{}}
-let t=0,until=0,audio,active=false,keys={},fire=false,gun=0,delay=0,sticky=false,stage='',timer=0,party=[],notice='',expires=0,drag=false,clock=0
+try{let data=localStorage.echoFrontier;if(data){p=JSON.parse(data);saved=true}}catch{}
+function save(){try{localStorage.echoFrontier=JSON.stringify(p)}catch{}}
+let t=0,until=-1,audio,active=false,keys={},fire=false,gun=0,delay=0,sticky=false,stage='',timer=0,party=[],notice='',expires=0,drag=false,clock=0
 function beep(f=540,d=.12,type='sine'){if(!audio)return;let o=audio.createOscillator(),a=audio.createGain();o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*.4,audio.currentTime+d);a.gain.value=.075;a.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(a).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}
-function say(v,s,force=false){if(v===p.off||!force&&until>t)return;until=t+5;radio.hidden=false;radio.innerHTML='<b>◖  '+names[v]+'　 /　 '+(81+v*7)+'.4 FM</b><br>'+s;p.log.unshift(names[v]+' — '+s);p.log.length=Math.min(32,p.log.length);beep()
+function say(v,s,force=false){if(v===p.off)return
+if(p.elapsed<p.nextAir||until>t){if(force){if(p.log[0]!==names[v]+' — '+s)p.log.unshift(names[v]+' — '+s);save()}return}
+p.nextAir=p.elapsed+p.airGap;until=t+Math.max(5,s.length/12);radio.hidden=false;radio.innerHTML='<b>◖  '+names[v]+'　 /　 '+(81+v*7)+'.4 FM</b><br>'+s;p.log.unshift(names[v]+' — '+s);save();beep()
 if(p.voice&&window.speechSynthesis){let synth=speechSynthesis,u=new SpeechSynthesisUtterance(s),a=synth.getVoices().filter(x=>x.lang.startsWith('en'));u.voice=a.find(x=>[ /Samantha|Zira|Susan|female/i,/David|Daniel|Mark|Alex/i,/Victoria|Karen|Hazel/i][v].test(x.name))||a[v%a.length]||null;u.pitch=[1.08,.77,.94][v];u.rate=[.89,1.06,.96][v];synth.cancel();synth.speak(u)}}
-function chatter(k,v=pick([0,1,2].filter(i=>i!==p.off))){say(v,pick(packs[v][k]))}
+function chatter(k,v=pick([0,1,2].filter(i=>i!==p.off))){if(k===5||k===2)say(v,pick(packs[v][k]))}
 function note(s){notice=s;expires=t+2.6}
 function dist(o){return Math.hypot(o.x-p.x,o.z-p.z)}
-let loot=[],bots=[],target=()=>tasks[p.id],beacon=new T.Group,courier=new T.Group
+let loot=[],bots=[],target=()=>p.ship||tasks[p.id],beacon=new T.Group,courier=new T.Group
 S.add(beacon,courier)
 part(beacon,0,.68,0,.8,1.36,.6,0x233437);part(beacon,0,1.2,0,.85,.25,.65,0xffc058,box,false);part(beacon,0,5,0,.05,8,.05,0xffd382,box,false)
 part(courier,0,0,0,.85,.6,.8,0x45ffce,rock,false)
@@ -118,87 +264,476 @@ for(let i=0;i<167;i++){let [x,z]=i===0?[1,-3]:i<145?sites[i-1]:[r()*200-100,r()*
 function spawn(x,z,mission=false){let m=new T.Group;S.add(m);part(m,0,0,0,1.4,.83,1,0x303739,rock);part(m,0,0,0,1.45,.23,1.02,0xff4121,box,false);for(let a of [-1,1]){part(m,a*.96,.18,0,.8,.15,.8,0x232e32,tube);part(m,a*.96,.32,0,.11,.25,.11,0xff8e47)}let b={x,z,m,hp:65,cd:2};bots.push(b);if(mission)party.push(b)}
 for(let i=0;i<24;i++)spawn(r()*220-110,r()*180-90)
 let tool=new T.Group;C.add(tool)
-function equip(i){gun=i;tool.clear();part(tool,0,0,0,.15,.17,.6,0x263137);part(tool,0,.09,0,.14,.035,.52,0x536164);part(tool,0,0,-.4,.1,.1,.4,0x11191c);part(tool,0,-.14,-.08,i===1?.28:.11,.28,.17,0x374442);for(let j=0;j<8;j++)part(tool,0,.12,-j*.04,.12,.018,.015,0x1e2529);part(tool,0,.15,-.13,.06,.06,.035,0x12191c);part(tool,0,.16,-.11,.023,.019,.01,0x56ffda,box,false);if(i===2)part(tool,0,0,0,.29,.92,.29,0x606039,tube).rotation.x=Math.PI/2}
+const globeGear=new T.SphereGeometry(.5,8,6)
+const gearNames=['Vanguard','Torrent','Atlas','Ion caster','Arc splitter','Frost lens','Nova beam']
+function equip(i){
+gun=i;tool.clear()
+let color=[0x5d6b61,0x444b52,0x6a704b,0xdee1d6,0x793e27,0x476a8a,0x2f343c][i],light=[0xffb033,0xff6754,0x77ff88,0x4affef,0xff8456,0x84cfff,0xbf86ff][i],dark=0x202531
+let slab=(x,y,z,w,h,d,c,g=box,lit=true)=>part(tool,x,y,z,w,h,d,c,g,lit)
+let hoop=(z,w,d,c,lit=true)=>{let m=slab(0,0,z,w,d,w,c,tube,lit);m.rotation.x=Math.PI/2}
+slab(0,0,.034,.146,.16,.49,dark)
+slab(0,.074,0,.165,.042,.54,color)
+slab(0,-.128,-.02,i===1?.26:.122,.2,.18,color)
+for(let s of [-1,1]){
+slab(s*.082,0,.01,.024,.14,.42,color)
+slab(s*.095,.038,.024,.005,.014,.22,light,box,false)
+for(let j=0;j<7;j++)slab(s*.095,-.012,-.148+j*.042,.008,.048,.021,dark).rotation.x=.35
+slab(s*.072,.13,-.08,.017,.087,.049,dark)}
+slab(0,.172,-.08,.16,.014,.048,dark);slab(0,.136,-.08,.011,.011,.011,light,globeGear,false)
+for(let k=0;k<6;k++)slab(0,.1,k*.035,.113,.013,.022,0x3a444b)
+if(i===4){for(let s of [-1,1]){slab(s*.102,.01,-.37,.088,.1,.41,color);slab(s*.102,.07,-.39,.02,.009,.27,light,box,false)}}
+else if(i===2)hoop(-.32,.26,.62,color)
+else{hoop(-.36,i===1?.16:.107,.45,dark);for(let j=0;j<(i>2?6:3);j++)hoop(-.23-j*.057,i>2?.175:.13,.033,j%2?color:light,j%2!==0)}
+if(i===5||i===6){for(let s of [-1,1])slab(s*.111,.06,-.33,.039,.12,.41,color);hoop(-.61,.19,.081,light,false)}
+}
+
 equip(0)
-function pause(html){active=false;keys={};fire=false;document.exitPointerLock?.();hud.hidden=true;panel.hidden=false;panel.innerHTML='<section><label>◢◢◢　 SIGNAL CORPS　 /　 YEAR 10</label>'+html+'</section>'}
-function play(){audio??=new AudioContext();audio.resume();active=true;panel.hidden=true;hud.hidden=false;R.domElement.requestPointerLock?.()?.catch(()=>{});if(!t)chatter(0,p.off===0?1:0)}
-let help='<p>WASD move · Shift sprint · Mouse or arrows look · Click or Space fire · 1–3 change gear · Hold G to preview, release to throw · Q switch grenade · E interact · H heal · F eat · M map, radio & crafting · P pause</p>'
-pause('<h1>ECHOES<br><span style="font-size:.45em;letter-spacing:.05em">OF THE</span><br>LAST SIGNAL<span style="color:#ffbd68">.</span></h1><p>Ten years after the grid went dark, a woman on a dead frequency knows your footsteps. Follow the amber signal and press E at the relay.</p><button onclick="play()">'+(saved?'Resume transmission':'Tune in　 →')+'</button><button onclick="menu()">Field guide</button>'+help)
-function track(i){if(stage)return;p.id=i;save();play()}
-function craft(i){let cost=[3,3,4,5+2*p.power,5+2*p.armor][i];if(p.scrap<cost)return;p.scrap-=cost;if(i===0)p.ammo=p.ammo.map((n,j)=>n+[60,100,5][j]);if(i===1)p.med+=2;if(i===2)p.bomb+=4;if(i===3)p.power++;if(i===4)p.armor++;save();menu()}
+let jog=false;function pause(html){jog=false;active=false;keys={};fire=false;document.exitPointerLock?.();hud.hidden=true;panel.hidden=false;panel.scrollTop=0;panel.innerHTML='<section><label>◢◢◢　 SIGNAL CORPS　 /　 YEAR 10</label>'+html+'</section>'}
+function play(){audio??=new AudioContext();audio.resume();active=true;panel.hidden=true;hud.hidden=false;R.domElement.requestPointerLock?.()?.catch(()=>{});if(!t&&p.elapsed>=p.nextAir)guide()}
+const travelers=[],stories=[
+['June','I marked the first relay with gold tape. Walk straight down this street. The terminal is on the center line.','Field kit',-1.26,1.49,3],
+['Oren','I drove the night bus. Six people boarded with seven tickets. The last ticket had a radio call sign on it.','Scrap bundle',-2,-17,5],
+['Asha','I helped carry that stretcher. It felt warm, like a sleeping child.','Medicine',-21,-35,2],
+['Ellis','Those cedars hid our whole camp. I still hear the bell when it rains.','Trail rations',-61,-39,3],
+['Noor','Mara used to sing to us through the nursery wall. I kept the words.','Field kit',-80,3,2],
+['Ben','There are bunks on the ferry for the sick. Kit knows the shallows by heart.','Scrap bundle',2,21,6],
+['Ruth','They could power two stations before the flood. The salt got into the cables.','Medicine',59,17,3],
+['Tomas','The order came in at dawn. Nobody wanted to be the one to read it.','Trail rations',80,-37,4],
+['Lin','The boats came back empty, but there were fresh footprints in the sand.','Field kit',39,77,2],
+['Ivo','I built the island antenna. That reply traveled a long way to find you.','Scrap bundle',-19,97,8],
+['Sol','The first thing a voice learns is your name. The last thing it forgets is how you said goodbye.','Medicine',-39,37,3]]
+p.gifts??=[];p.met??=[]
+let globe=new T.SphereGeometry(.5,12,9)
+stories.forEach(([name,line,item,x,z,n],i)=>{
+let root=new T.Group;S.add(root);root.position.set(x,0,z)
+let coat=[0x985231,0x3c5956,0x646338,0x415066][i%4],skin=[0xad7855,0x754933,0xc99067,0x8f5943][i%4],ink=0x232729
+function shape(parent,x,y,z,w,h,d,c,g=globe){let o=part(parent,x,y,z,w,h,d,c,g);o.castShadow=o.receiveShadow=true;return o}
+let body=new T.Group;root.add(body);body.position.y=.9
+shape(body,0,.28,0,.49,.71,.33,coat);shape(body,0,.21,0,.43,.45,.3,coat,tube);shape(body,0,.04,0,.47,.09,.34,ink,tube)
+shape(body,0,.26,-.21,.39,.5,.22,0x44392b,box);shape(body,0,.28,-.34,.33,.21,.09,0x6b6146,box)
+shape(body,0,.68,0,.243,.33,.252,skin);shape(body,0,.55,.015,.34,.14,.35,0x423d36,tube)
+shape(body,0,.798,-.015,.286,.18,.295,ink);shape(body,0,.78,.065,.29,.028,.31,coat,tube)
+let cloth=[0x654e36,0x34444b,0x4a4935,0x594445][i%4]
+shape(body,0,.3,.156,.011,.44,.017,0x1b2224,box)
+shape(body,0,.19,.17,.41,.05,.035,cloth,box)
+shape(body,0,.51,.02,.39,.136,.376,cloth).rotation.z=.14
+shape(body,0,.469,.035,.367,.08,.35,0x423e32).rotation.z=-.16
+shape(body,0,.677,-.076,.302,.364,.238,cloth)
+shape(body,0,.63,.1,.211,.132,.13,ink)
+shape(body,0,.631,.153,.119,.104,.068,0x3f484a)
+for(let j=-2;j<=2;j++)shape(body,j*.015,.632,.186,.007,.054,.007,ink,box)
+for(let s of [-1,1]){
+shape(body,s*.134,.689,.001,.062,.121,.103,ink)
+shape(body,s*.059,.708,.122,.124,.089,.052,0x1a1b1c).rotation.z=s*.1
+shape(body,s*.059,.708,.136,.11,.071,.041,[0x35637b,0x8e6240,0x65837c][i%3]).rotation.z=s*.1
+shape(body,s*.062,.722,.155,.066,.008,.006,0xc2decf).rotation.z=s*.16
+shape(body,s*.104,.107,.167,.145,.115,.064,cloth,box)
+shape(body,s*.104,.14,.199,.143,.034,.02,0x272e2d,box)
+shape(body,s*.098,.345,.156,.111,.09,.031,cloth,box)
+shape(body,s*.098,.375,.176,.117,.018,.009,0x99937d,box)
+shape(body,s*.19,.04,.12,.089,.083,.088,ink,box)}
+
+shape(body,0,.66,.125,.047,.07,.052,skin);shape(body,0,.616,.107,.069,.009,.014,0x512e23)
+let legs=[],arms=[]
+for(let side of [-1,1]){
+shape(body,.053*side,.702,.113,.031,.017,.016,ink);shape(body,.052*side,.72,.115,.058,.012,.013,ink)
+shape(body,.142*side,.32,.121,.05,.44,.046,0x343630,box)
+let leg=new T.Group;root.add(leg);leg.position.set(side*.114,.93,0);legs.push(leg)
+shape(leg,0,-.22,0,.225,.55,.247,0x414238);shape(leg,0,-.61,0,.176,.51,.198,0x383c35);shape(leg,0,-.835,.038,.194,.18,.3,ink)
+let arm=new T.Group;arm.position.set(side*.245,.457,0);body.add(arm);arms.push(arm);arm.rotation.z=.12*side
+shape(arm,0,-.116,0,.17,.37,.19,coat);shape(arm,0,-.34,.038,.143,.32,.163,coat);shape(arm,0,-.49,.073,.106,.17,.12,ink)
+shape(arm,0,-.418,.062,.145,.066,.16,ink,tube)
+shape(leg,0,-.448,.084,.165,.176,.093,ink)
+shape(leg,0,-.87,.045,.196,.07,.32,0x171c1d,box)
+shape(leg,side*.082,-.244,0,.091,.165,.175,cloth,box)
+shape(arm,0,-.135,0,.174,.053,.199,0xedb865,tube)}
+let icon=part(root,0,2.09,0,.135,.135,.135,0x66ffdf,box,false);icon.rotation.z=.785
+travelers.push({root,body,legs,arms,icon,x,z,i,name,line,item,n})})
+function closePerson(){return travelers.find(o=>o.root.visible&&dist(o.root.position)<3.1)}
+function animatePeople(){for(let o of travelers){
+let d=dist(o);o.root.visible=d<28;if(!o.root.visible)continue
+let walk=d>4&&o.i!==0,phase=t*.67+o.i
+if(walk)o.root.position.z=o.z+Math.sin(phase)*1.7
+o.root.rotation.y=walk?(Math.cos(phase)>0?0:Math.PI):Math.atan2(p.x-o.root.position.x,p.z-o.root.position.z)
+o.body.position.y=.90+.009*Math.sin(t*3+o.i);o.icon.position.y=2.08+.04*Math.sin(t*2);o.icon.material.color.set(p.gifts.includes(o.i)?0x7d8882:0x75ffce)
+o.legs.forEach((m,i)=>{m.rotation.x=walk?Math.cos(phase)*Math.sin(t*6)*.42*(i?1:-1):0;o.arms[i].rotation.x=-m.rotation.x-.12})}}
+function visit(o){let got=p.gifts.includes(o.i)
+if(!p.met.includes(o.i)){p.met.push(o.i);p.log.unshift(o.name+' — '+o.line);save()}
+pause('<h2>'+o.name+'　 /　 Survivor</h2><p>“'+o.line+'”</p><b>'+(got?'SUPPLIES COLLECTED':o.item+' × '+o.n)+'</b><p>'+(got?'Stay safe out there.':'Take what you need. I can spare it.')+'</p>'+(got?'':'<button onclick="collect('+o.i+')">Accept supplies</button>')+'<button onclick="play()">Leave</button>')}
+function collect(i){let o=travelers[i];if(!p.gifts.includes(i)){xp(22);p.gifts.push(i);if(o.item==='Field kit'){p.med+=o.n;p.food+=o.n}else if(o.item==='Medicine')p.med+=o.n;else if(o.item==='Trail rations')p.food+=o.n;else p.scrap+=o.n;p.log.unshift(o.name+' — Received '+o.item+' × '+o.n);save();note(o.item+' +'+o.n)}play()}
+const orders=[
+'It’s Mara. Six people vanished the night the grid failed. Follow the north road to the dish at Northlight. Press E to hear their last call.',
+'Kit here. Head west to Hollow Pines. Read the night register at the amber terminal.',
+'Go south into Red Canyon. Start the upload, stay close for fifteen seconds and clear the patrol.',
+'Find the field hospital at Shipbreak. Read the seventh patient’s file. I think I know that name.',
+'Head east to Salt Marsh. Activate the green courier and walk beside it until the recording arrives.',
+'Go to Sky Harbor. There’s only enough current for one station. Choose the nursery or the ferry.',
+'Find my shutdown order at Sunfield. Hold the relay for fifteen seconds and clear the drones.',
+'Head north to Glass Ridge. Play the recording at the marker in the water.',
+'Return to the Northlight dish. Check the date on the island reply.',
+'Reach the uplink at Hollow Pines. Keep the relay online for fifteen seconds and clear the patrol.',
+'Return to the city center. Decide whether our voices can grow or must repeat the original tapes.'
+]
+const places=['Central Avenue','Bus depot','Cedar Basin','Field hospital','City exchange','Power junction','North tanks','Drowned port','Island antenna','West uplink','Central archive']
+let pending=0
+function brief(){let a=target();if(!a)return 'Choose a town on M for repeatable freight.';if(a.type==='freight')return 'Deliver the shipment to '+towns[a.town].name+'.';if(a.running)return a.last?'Return to the first station and press E.':'Follow the arrows to the next station and press E.'
+return ({run:'Pick up a parcel, then follow the arrows to deliver it.',repair:'Bring three scrap to restore power.',signal:'Scan both stations, then return to the first.',aid:'Deliver one med kit to the clinic.'})[a.type]||orders[p.id]||'Follow the amber marker. '+({cache:'Open the case, then press E again to transmit.',guard:'Activate the relay. Stay within 15 meters for 15 seconds and clear all drones.',escort:'Start the courier and follow it within seven meters.',listen:'Press E at the relay to hear the archive.',supply:'Bring one food ration to the relay. Green crates contain food.',clear:'Activate the relay and clear five drones.'}[a.type])}
+function guide(){let a=target();pending=0;if(!a)return;if(p.elapsed<p.nextAir)note(brief());let v=a.v===p.off?2:a.v;say(v,stage==='escort'?'Stay within seven meters of the green courier.':stage==='guard'?'Stay within fifteen meters of the relay and clear the drones.':stage==='clear'?'Clear all remaining patrol drones.':brief(),true)}
+function historyPage(){pause('<h2>Transmission history</h2><button onclick="play()">Resume</button><button onclick="menu()">Field desk</button><button onclick="guide();play()">Repeat objective</button><p>'+brief()+'</p><b>NEWEST FIRST　 /　 '+p.log.length+' ENTRIES</b>'+p.log.map((s,i)=>'<article><b>'+String(p.log.length-i).padStart(3,'0')+'　'+s.split(' — ')[0]+'</b><br>'+s.split(' — ').slice(1).join(' — ')+'</article>').join(''));panel.scrollTop=0}
+function instruction(a){if(!a)return '';if(dist(a)<3)return ({freight:'E • Deliver freight',run:'E • Handle parcel',signal:'E • Scan station',repair:'E • Use 3 scrap',aid:'E • Deliver med kit',listen:'E • Play transmission',cache:a.found?'E • Send archive':'E • Open case',supply:'E • Deliver 1 food',guard:'E • Begin defense',clear:'E • Start sweep',escort:'E • Start escort',choice:'E • Route power',end:'E • Decide the future'})[a.type]
+return towns[a.town].name+' · '+a.pay+' cr · '+Math.max(1,Math.ceil(dist(a)/((keys.shift?7:5)*(1+.1*p.boots)*60)))+' min'}
+
+const types=['run','repair','signal','aid'],labels=['Express delivery','Restore power','Triangulate','Clinic shipment']
+for(let i=0;i<32;i++){let [x,z]=sites[((48+i)*43+7)%144],k=i%4,[u,v]=sites[(i+80)%144]
+tasks.push({x,z,v:i%3,title:labels[k]+' / '+zone(x,z)+' '+(1+(i>>2)),type:types[k],line:['Package received. The kids have their letters.','I see lights in the windows!','We have a position. The rescue crew is on its way.','The fever ward has enough for tonight. Thank you.'][k],goal:{x:u,z:v}})}
+p.xp??=0;p.errands??={};for(let [i,state] of Object.entries(p.errands))Object.assign(tasks[i],state)
+const D=1250, towns=['Hollow Pines','Northlight','Glass Ridge','Red Canyon','Old City','Sunfield','Shipbreak','Salt Marsh','Sky Harbor'].map((name,i)=>({name,i,x:(i%3-1)*D,z:(Math.floor(i/3)-1)*D}))
+const townsNear=o=>towns.reduce((a,b)=>Math.hypot(o.x-a.x,o.z-a.z)<Math.hypot(o.x-b.x,o.z-b.z)?a:b)
+let roadGraph=[],stops=[],settlements=[],extraProps=[],offroad=[],trailLoot=[]
+let rng=city%2147483647||1,rand=()=> (rng=rng*16807%2147483647)/2147483647
+let terrain=part(S,0,-.27,0,3500,.44,3500,0x5d6749);terrain.receiveShadow=true
+const rough=new T.DodecahedronGeometry(.5), fir=new T.ConeGeometry(.5,1,9),steel=0x36464a,orange=0xcf7a3c,stone=0x95836c
+let scenery=new Map()
+function prop(x,y,z,w,h,d,color,g=box,tilt=0,yaw=0){
+let key=Math.round(x/165)+'/'+Math.round(z/165)
+if(!scenery.has(key))scenery.set(key,new Map())
+let m=scenery.get(key);if(!m.has(g))m.set(g,[])
+tmp.position.set(x,y,z);tmp.rotation.set(tilt,yaw,0,'YXZ');tmp.scale.set(w,h,d);tmp.updateMatrix();m.get(g).push([tmp.matrix.clone(),new T.Color(color)])}
+function tower(x,z,h,c){for(let s of [-1,1])for(let d of [-1,1])prop(x+s*.95,h/2,z+d*.95,.19,h,.19,steel)
+for(let j=0;j<h;j+=3)prop(x,j,z,2.36,.18,2.36,c)
+prop(x,h,z,3,.54,3,c);prop(x,h+2,z,.16,4,.16,steel);prop(x,h+4,z,.55,.52,.55,0xff8b42)}
+function pineTree(x,z,h){prop(x,h*.35,z,.38,h*.7,.38,0x503d30,trunk)
+for(let j=0;j<4;j++)prop(x,h*(.39+j*.16),z,h*(.49-j*.078),h*.45,h*(.49-j*.078),[0x233f34,0x30583f,0x3d6543,0x557b49][j],fir,rand()*.11,rand()*6)}
+function camp(x,z,id){let c=[0x758765,0x506974,0xb16947,0xb2915a][id%4]
+prop(x,1.45,z,5,2.9,4,c);prop(x,3,z,5.7,.26,4.65,steel)
+for(let s of [-1,1]){prop(x,1.1,z+s*2.04,1.1,2.19,.1,0x292f32);prop(x+s*2.51,1.58,z,.1,1.04,2.7,0xb3d1bb);prop(x-s*1.63,1.64,z+s*2.07,.98,.9,.12,0xbed8c8)}
+offroad.push([x,z,2.55,2.05])}
+for(let H of towns)for(let delta of [1,3]){
+let B=towns[H.i+delta];if(!B||delta===1&&B.z!==H.z)continue
+let hor=delta===1
+roadGraph.push([H,B])
+let pos=(u,v)=>[H.x+(hor?u:v),H.z+(hor?v:u)]
+function strip(u,v,l,w,h,c){let [x,z]=pos(u,v);prop(x,h,z,hor?l:w,.05,hor?w:l,c)}
+let wet=H.z===D,desert=H.x===-D&&H.z>=0
+for(let u=0;u<D;u+=10){
+let [x,z]=pos(u+5,0);if(Math.max(Math.abs(x),Math.abs(z))<120)continue
+strip(u+5,0,10.05,13,0,wet?0x827b63:0x847858)
+strip(u+5,0,10.05,7.7,.06,wet?0x685745:0x464a49)
+strip(u+5,0,3,.13,.1,0xf5c877)
+for(let s of [-1,1]){
+strip(u+5,s*3.53,10,.084,.1,0xd0cbb2)
+let [px,pz]=pos(u+2,s*4.3);prop(px,.49,pz,.11,.98,.11,steel);prop(px,.93,pz,.16,.18,.16,0xffc661)
+if(wet)strip(u+5,s*4.3,10,.12,.66,stone)
+if(u<120||u>D-120)continue
+for(let n=0;n<3;n++){
+let [tx,tz]=pos(u+rand()*10,s*(10+rand()*42))
+if(Math.max(Math.abs(tx),Math.abs(tz))<125)continue
+if(desert||wet||rand()<.12)prop(tx,0,tz,3+rand()*10,1+rand()*(desert?14:4),4+rand()*5,desert?0x945639:0x726859,rough,0,rand()*6)
+else pineTree(tx,tz,4+rand()*13)}
+if(u%40===0){let [tx,tz]=pos(u,s*(89+rand()*74));prop(tx,-4,tz,80+rand()*70,35+rand()*97,89,desert?0x9a6246:0x455849,rough,.18,rand()*5)}
+}
+if(u%100===0&&u>125&&u<1120){
+let s=u%200===0?1:-1,[cx,cz]=pos(u,s*3)
+trailLoot.push({x:cx,z:cz})
+if(u%300===0){
+let [sx,sz]=pos(u,s*7);stops.push({x:sx,z:sz,i:stops.length})
+let k=(stops.length-1)%6
+if(k===0){for(let j=-1;j<2;j++){prop(sx+j*1.4,.42,sz,1.24,.84,1.48,stone);for(let h=0;h<3;h++)prop(sx+j*1.4,1.05,sz+h*.48-.48,.68,.94,.63,0x6c9545,rough)}prop(sx,3.5,sz,5,.25,2.6,0x79a765)}
+if(k===1){tower(sx,sz,12,orange);prop(sx,12,sz,5,1.6,5,0xf1d7b7,rough,.55)}
+if(k===2){prop(sx,1.4,sz,3.2,2.8,3.2,0xd2d9c3);for(let a of [-1,1])for(let b of [0,1]){prop(sx+a*1.64,1.6,sz,.1,b?.46:1.85,b?1.85:.46,0xc82b28);prop(sx,1.6,sz+a*1.64,b?1.85:.46,b?.46:1.85,.1,0xc82b28)}}
+if(k===3){tower(sx,sz,7,0x967245);prop(sx,7,sz,6,.41,.42,orange);prop(sx+2.7,5,sz,.11,4,.11,steel)}
+if(k===4){for(let a of [-1,1]){prop(sx+a,1.62,sz,.17,3.24,.17,steel);prop(sx+a*.78,3,sz,1.8,.21,3.3,0xd4823c,box,0,0)}prop(sx,.7,sz,2.7,1.4,1.7,steel)}
+if(k===5){prop(sx,3.6,sz,2.7,7.2,2.7,0xeddfc4,tube);prop(sx,4,sz,2.8,2,2.8,0xa1362c,tube);prop(sx,7.7,sz,2.4,1,2.4,0xffba4a,tube);prop(sx,8.6,sz,3,1.4,3,steel,fir)}
+prop(sx,3.8,sz,.74,.74,.74,0xffb553,rough)
+let [bx,bz]=pos(u+6,s*9);camp(bx,bz,u/300)
+}else if(u%200===0){let [bx,bz]=pos(u,s*11);prop(bx,1.3,bz,2,2.6,2,steel,tube);prop(bx,2.72,bz,7,.23,4,0x3f626b,box,.31)}
+}
+}}
+for(let o of towns){if(o.i===4)continue
+let {x,z,i}=o
+for(let s of [-1,1])for(let j=-5;j<=5;j++){
+let u=x+j*18,v=z+s*(23+rand()*7)
+if(Math.abs(j)>0)camp(u,v,i+j+8)
+let w=x+s*(48+rand()*18),q=z+j*16
+if(j!==0)pineTree(w,q,7+rand()*9)
+}
+for(let s of [-1,1]){
+let u=x+s*17,v=z+14
+if(i===0||i===1){tower(u,v,25,i===0?0x619956:0xc5844a);prop(u,24,v,8,2.5,8,0xd9dcc3,rough,.65)}
+if(i===2||i===5){for(let j=0;j<5;j++){prop(u+j*5*s,3,v,.3,6,.3,steel);prop(u+j*5*s,6,v,4.9,.36,9,0x385886,box,.4)}}
+if(i===3){for(let j=0;j<3;j++){prop(u+s*j*8,8,v,6,16,6,0xaa7658,tube);prop(u+s*j*8,16,v,6.4,2.7,6.4,steel,fir)}}
+if(i===6||i===8){tower(u,v,17,orange);prop(u,17,v,23,.9,1,orange);prop(u+s*10,12,v,.11,10,.11,steel)}
+if(i===7){prop(u,10,v,6,20,6,0xeae1ce,tube);for(let j=3;j<=18;j+=6)prop(u,j,v,6.2,2,6.2,0x9d4932,tube);prop(u,21,v,5,2,5,0xffbd54,tube)}
+}
+for(let j=-11;j<=11;j++){let q=j*10
+if(Math.abs(x)===D)prop(x,.061,z+q,7.6,.045,10.05,0x4b504c)
+if(Math.abs(z)===D)prop(x+q,.06,z,10.05,.05,7.6,0x4b504c)}
+}
+let fieldMat=textured(new T.MeshLambertMaterial())
+for(let m of scenery.values())for(let [g,list] of m){let batch=new T.InstancedMesh(g,fieldMat,list.length);list.forEach(([mat,c],i)=>{batch.setMatrixAt(i,mat);batch.setColorAt(i,c)});batch.castShadow=batch.receiveShadow=true;batch.computeBoundingSphere();S.add(batch)}
+scenery.clear()
+for(let o of trailLoot){let i=loot.length,m=new T.Group;S.add(m);m.position.set(o.x,.47,o.z);part(m,0,0,0,.96,.75,.78,0x625941);part(m,0,.2,0,.98,.082,.8,0x72f9bf,box,false);m.visible=!p.taken.includes(i);loot.push({...o,i,m})}
+const sequence=[1,0,3,6,7,8,5,2,1,0,4],outer=[1,0,3,6,7,8,5,2]
+tasks.forEach((a,i)=>{
+let town=i<11?sequence[i]:outer[(i-11)%8],o=towns[town],j=i<11?0:Math.floor((i-11)/8)
+a.town=town;a.x=o.x+(j%2?1:-1)*(i<11?0:12+Math.floor(j/2)*17);a.z=o.z+(i<11?0:4)
+if(a.goal){let b=towns[outer[(i-11+1)%8]];a.goal={x:b.x,z:b.z-6,town:b.i}}
+a.pay=i<11?145:({run:155,signal:235,guard:115,escort:102,clear:125,repair:92,aid:78,supply:72})[a.type]||65
+})
+for(let [i,state] of Object.entries(p.errands))Object.assign(tasks[i],state)
+const goods=['scrap','food','med','alloy','cell'],basePrice=[4,10,19,23,34],goodNames=['Scrap','Rations','Medicine','Alloy','Battery']
+let defaults={credits:90,alloy:1,cell:1,elapsed:0,nextAir:0,stock:{},built:{},visited:[4],survey:[],boots:0,scanner:0,orders:0,airGap:55,ledger:[]}
+for(let [k,v] of Object.entries(defaults))p[k]??=v
+let homeGroups=[],feedback='',board='trade'
+function post(i){return p.built[i]??={}}
+function local(){let o=townsNear(p);return dist(o)<108?o:null}
+function logTrade(s){feedback=s;p.ledger.unshift(s);p.ledger.length=Math.min(10,p.ledger.length);save()}
+const buildings=['Workshop','Greenhouse','Solar array','Freight office'],costs=[[55,6,0,0],[70,4,2,0],[95,6,2,1],[150,8,3,2]]
+function construct(i,k){
+let o=towns[i],g=new T.Group;S.add(g);g.position.set(o.x+(k%2?1:-1)*11,0,o.z+(k<2?-1:1)*11)
+homeGroups.push({g,o})
+let c=[0xbf7245,0x58845b,0x386186,0xc49c45][k]
+function put(x,y,z,w,h,d,color,geom=box){let m=part(g,x,y,z,w,h,d,color,geom);m.castShadow=true;return m}
+for(let a of [-1,1])for(let b of [-1,1])put(a*2,1.65,b*1.7,.15,3.3,.15,steel)
+put(0,3.3,0,4.75,.24,4.1,c);put(0,3.09,0,4.6,.095,4,0xffe194)
+if(k===0){put(0,.87,0,3,.17,1,stone);put(0,.43,0,2.6,.82,.91,steel);put(.7,1.3,0,.78,.68,.7,c)}
+if(k===1)for(let j=-1;j<2;j++){put(j*1.28,.36,0,.89,.72,3,stone);for(let l=-2;l<3;l++)put(j*1.28,.91,l*.57,.7,.8,.65,0x73aa46,rough)}
+if(k===2)for(let j=-1;j<=1;j++)put(j*1.51,4.12,0,1.45,.15,3.92,0x264566).rotation.x=.35
+if(k===3)for(let j=0;j<5;j++)put(j%3*1.2-1.2,.55+Math.floor(j/3)*1.09,0,1.06,1.07,1.17,j%2?stone:c)
+R.shadowMap.needsUpdate=true}
+for(let [i,b] of Object.entries(p.built))for(let k=0;k<4;k++)if(b[k])construct(+i,k)
+function buildPost(i,k){
+let o=local(),b=post(i),[cr,sc,al,ce]=costs[k]
+if(o?.i!==i||b[k]||p.credits<cr||p.scrap<sc||p.alloy<al||p.cell<ce)return feedback='Check your materials and location.'
+p.credits-=cr;p.scrap-=sc;p.alloy-=al;p.cell-=ce;b[k]=1;b.times??={};b.times[k]=p.elapsed;construct(i,k);xp(60);logTrade(buildings[k]+' built at '+o.name)}
+function produce(){
+for(let b of Object.values(p.built)){
+for(let k=1;k<=3;k++)if(b[k]){let n=Math.floor((p.elapsed-b.times[k])/120);if(n>0){b.times[k]+=120*n;p[[null,"food","cell","credits"][k]]+=n*[0,2,1,12][k]}}}}
+function stock(i){let b=p.stock[i]??={q:goods.map((_,j)=>j===i%5?19:j===(i+2)%5?4:10),tick:p.elapsed}
+let n=Math.floor((p.elapsed-b.tick)/160);if(n){b.tick+=n*160;b.q=b.q.map((q,j)=>{let limit=j===i%5?19:j===(i+2)%5?4:10;return q+Math.sign(limit-q)*Math.min(n,Math.abs(limit-q))})}
+return b.q}
+function price(i,j,sell=false){let q=stock(i)[j]+(sell?1:0),base=basePrice[j]*(j===i%5?.74:j===(i+2)%5?1.49:1);return Math.max(1,Math.round(base*Math.max(.52,1.32-q*.029)*(sell?.78:1)))}
+function deal(i,j,sell){let g=goods[j],q=stock(i),v=price(i,j,sell),d=sell?-1:1
+if(local()?.i!==i||sell&&(p[g]<1||q[j]>=28)||!sell&&(p.credits<v||!q[j]))return feedback='Insufficient supplies, funds or market space.'
+p.credits-=v*d;p[g]+=d;q[j]-=d;logTrade((sell?'Sold ':'Bought ')+goodNames[j]+' · '+(sell?'+':'−')+v+' cr')}
+const recipes=[['Refine 4 scrap into 1 alloy',{scrap:4},{alloy:1}],['Recycle a battery into 1 alloy',{cell:1},{alloy:1}],['Convert 2 rations and 1 scrap into medicine',{food:2,scrap:1},{med:1}],['Assemble a battery from alloy and scrap',{alloy:1,scrap:2},{cell:1}],['Forge 3 scrap into 1 alloy',{scrap:3},{alloy:1}],['Press 3 alloy into 2 batteries',{alloy:3},{cell:2}],['Upgrade boots • +10% travel speed',{credits:85,alloy:3,cell:1},{boots:1}],['Salvage scanner • highlight caches on radar',{credits:50,alloy:1},{scanner:1}]]
+function canMake(k){return (k<4||!!post(local()?.i??-1)[0]&&!!local())&&(k!==6||p.boots<2)&&(k!==7||!p.scanner)&&Object.entries(recipes[k][1]).every(([g,n])=>p[g]>=n)}
+function convertGoods(k){if(!canMake(k))return feedback='Check the recipe requirements.'
+let [name,cost,reward]=recipes[k];for(let [g,n] of Object.entries(cost))p[g]-=n;for(let [g,n] of Object.entries(reward))p[g]+=n;logTrade(name)}
+function economy(tab=board){
+board=tab;let o=local(),i=o?.i,b=post(i??-1),html='',button=(title,fn,ok=true)=>'<button '+(ok?'':'disabled')+' onclick="'+fn+';economy()">'+title+'</button>'
+if(tab==='trade'){
+html=o?'<p>Prices respond to local stock. '+goodNames[i%5]+' is plentiful. Buyers pay a premium for '+goodNames[(i+2)%5].toLowerCase()+'.</p>'+goods.map((g,j)=>'<div class=row><span>'+goodNames[j]+' · '+stock(i)[j]+' left</span>'+button('Buy '+price(i,j),'deal('+i+','+j+',false)',stock(i)[j]>0&&p.credits>=price(i,j))+button('Sell '+price(i,j,true),'deal('+i+','+j+',true)',p[g]&&stock(i)[j]<28)+'</div>').join(''):'<p>Enter a settlement to trade or build. You can convert basic supplies on the road.</p>'
+html+='<h3>Market directory</h3>'+towns.map(town=>'<article>'+town.name+' · Sells '+goodNames[town.i%5]+' for '+price(town.i,town.i%5)+' · Buys '+goodNames[(town.i+2)%5]+' for '+price(town.i,(town.i+2)%5,true)+'</article>').join('')
+}else if(tab==='build'){
+html='<p>Facilities stay in this settlement and deliver supplies to your inventory every two minutes of play.</p>'+buildings.map((n,k)=>'<article><b>'+n+'</b>　'+['Unlocks advanced recipes here','+2 rations','+1 battery','+12 credits'][k]+'<br>'+button(b[k]?'Built':costs[k].map((v,j)=>v?v+' '+['cr','scrap','alloy','battery'][j]:'').filter(Boolean).join(' · '),'buildPost('+i+','+k+')',o&&!b[k]&&costs[k].every((n,j)=>p[['credits','scrap','alloy','cell'][j]]>=n))+'</article>').join('')+'<p>Installations across the region</p>'+towns.map(town=>town.name+' · '+(buildings.filter((_,j)=>p.built[town.i]?.[j]).join(', ')||'Vacant')).join('<br>')
+}else html=recipes.map(([n,c],k)=>(k===4?'<h3>Workshop required here</h3>':'')+button(n+(k>=6?' · '+Object.entries(c).map(([g,v])=>v+' '+g).join(' '):''),'convertGoods('+k+')',canMake(k))).join('')+'<p>Boots '+p.boots+'/2 · Scanner '+(p.scanner?'installed':'offline')+'</p>'
+pause('<h2>'+(o?.name||'On the road')+'　 /　 '+p.credits+' cr</h2><button onclick="play()">Return</button>'+['trade','build','convert'].map(k=>'<button onclick="economy(\''+k+'\')">'+k.toUpperCase()+'</button>').join('')+'<p>'+goodNames.map((s,j)=>s+' '+p[goods[j]]).join('　')+'</p><b>'+feedback+'</b>'+html+'<h3>Recent transactions</h3>'+p.ledger.join('<br>'))}
+let lastSite='',siteGroup=new T.Group;S.add(siteGroup);beacon.visible=false
+function placeMarker(a){
+siteGroup.visible=!!a&&dist(a)<175
+if(!siteGroup.visible)return
+let key=p.id+'/'+a.x+'/'+a.z
+if(key===lastSite)return
+lastSite=key;siteGroup.children.forEach(m=>m.material.dispose());siteGroup.clear();siteGroup.position.set(a.x,0,a.z)
+let tint=[0x59e5cc,0xffb754,0x92bcff,0xff8868][p.id%4]
+function put(x,y,z,w,h,d,c=steel,g=box){let m=part(siteGroup,x,y,z,w,h,d,c,g,c!==tint);m.castShadow=true;return m}
+let mode=p.id<11?[0,1,2,3,4,5,6,7,0,2,5][p.id]:({run:1,signal:0,clear:6,guard:2,escort:4,aid:3,supply:7,cache:1,repair:5,listen:0,freight:1})[a.type]
+if(mode===0){put(0,1.65,0,.2,3.3,.2,steel,tube);put(0,3,0,2.65,.58,2.65,0xaab3ab,rough).rotation.x=1.05;put(0,3.6,-1,.2,.2,.2,tint)}
+if(mode===1){for(let i=-1;i<=1;i++){put(i*.88,.55,0,.82,.96,1,stone);put(i*.88,.75,0,.85,.12,1.02,tint)}put(0,1.34,0,1.2,.58,.78,steel)}
+if(mode===2){for(let i of [-1,1]){put(i*1.6,1.8,0,.32,3.6,.4);put(i*1.6,2,0,.33,.56,.42,tint)}put(0,3.6,0,3.9,.36,.68);put(0,.9,0,.74,1.8,.5,stone)}
+if(mode===3){put(0,.95,0,2.3,1.8,1.2,0xf8efcb);for(let s of [-1,1])for(let i of [0,1])put(0,1,s*.63,i?.42:1.31,i?1.31:.42,.08,0xb3372a)}
+if(mode===4){put(0,.25,0,3.4,.44,3.4,steel,tube);put(0,.5,0,3,.09,3,tint,tube);put(0,.95,0,1.5,.74,.99,0x4f9c96,rough)}
+if(mode===5){for(let i of [-1,1]){put(i*.65,1.35,0,.84,2.7,.84,steel,tube);for(let j=0;j<5;j++)put(i*.65,.55+j*.42,0,.89,.14,.89,tint,tube)}}
+if(mode===6){put(0,1,0,1.6,2,1.6,steel,rough);for(let i of [-1,1])put(i,.67,0,.55,1.34,1.1,orange);put(0,1,0,1.75,.3,1.68,tint)}
+if(mode===7){for(let s of [-1,1]){put(s*1.3,1.5,0,.15,3,.15);put(s*.78,3,0,1.84,.12,3,orange).rotation.z=-s*.4}put(0,.8,0,2,1.4,1,stone)}
+put(0,4.7,0,.57,.57,.57,tint).rotation.z=Math.PI/4}
+function nearbyStop(){return stops.find(o=>!p.survey.includes(o.i)&&dist(o)<4)}
+const encounters=[
+['Stranded botanist','Rin has a case of salt-resistant seeds and a broken wagon. She’ll trade the seeds or pay for parts.','Give 2 scrap · receive 4 rations','scrap',2,'food',4],
+['Weather station','The last storm left a mast leaning across the roof. A replacement alloy brace would bring the forecast back online.','Install 1 alloy · earn 50 cr','alloy',1,'credits',50],
+['Mobile clinic','The coast road has been closed for days. A nurse needs rations for the people waiting here.','Trade 2 rations · receive 2 medicine','food',2,'med',2],
+['Sunken vault','A salvage winch needs a charged battery. Its cable disappears into a submerged rail car.','Supply 1 battery · recover 4 alloy','cell',1,'alloy',4],
+['Night market','A traveling merchant has one sealed case of recovered parts. You can see the price chalked on the lid.','Pay 26 cr · take 10 scrap','credits',26,'scrap',10],
+['Lighthouse keeper','The keeper has spare cells but no medicine for the injured ferry crew.','Donate 1 medicine · receive 2 batteries','med',1,'cell',2]]
+function pullOver(o){let [name,line,offer,c,n]=encounters[o.i%6];pause('<h2>'+name+'</h2><p>'+line+'</p><p>Choose one reward. Both include 18 XP.</p><button onclick="survey(stops['+o.i+'],false)">Survey · 18 cr + 2 scrap</button><button '+(p[c]<n?'disabled':'')+' onclick="survey(stops['+o.i+'],true)">'+offer+'</button><button onclick="play()">Leave</button><p>You carry '+p[c]+' '+c+'.</p>')}
+function survey(o,trade){let [name,line,offer,c,n,g,v]=encounters[o.i%6]
+if(p.survey.includes(o.i)||dist(o)>=4||trade&&p[c]<n)return
+p.survey.push(o.i);if(trade){p[c]-=n;p[g]+=v}else{p.credits+=18;p.scrap+=2}
+xp(18);logTrade(name+' · '+(trade?offer:'18 cr + 2 scrap'));play();note(feedback)}
+
+function level(){return 1+Math.floor(p.xp/120)}
+function xp(n){let before=level();p.xp+=n;if(level()>before){p.hp=100;p.scrap+=6;p.med+=2;p.armor+=level()%3===0?1:0;note('LEVEL '+level()+' • full health • 6 scrap • 2 meds');beep(950)}}
+function localJob(){return !stage&&tasks.findIndex((a,i)=>i>=11&&i!==p.id&&!p.done.includes(i)&&dist(a)<3.6)}
+let pins=tasks.map((a,i)=>{if(i<11)return null;let m=part(S,a.x,1.9,a.z,.38,.38,.38,i<59?0xb996ff:0xff8855,box,false);m.rotation.z=.785;return m})
+function errands(a){
+if(a.type==='run'||a.type==='signal'){
+if(!a.running){a.running=true;a.origin={x:a.x,z:a.z,town:a.town};Object.assign(a,a.goal);p.errands[p.id]={running:true,origin:a.origin,town:a.town,x:a.x,z:a.z};save();note('Follow the route to the second marker');say(2,'Follow the green arrows to the second station and press E.',true);return true}
+if(a.type==='signal'&&!a.last){a.last=true;Object.assign(a,a.origin);p.errands[p.id]={running:true,last:true,origin:a.origin,town:a.town,x:a.x,z:a.z};save();say(2,'Signal locked. Return to the starting point and press E.',true);return true}}
+if(a.type==='repair'){if(p.scrap<3){note('Collect 3 scrap from crates');return true}p.scrap-=3}
+if(a.type==='aid'){if(!p.med){note('Bring one med kit • craft with M');return true}p.med--}
+return false}
+function randomCity(){if(confirm('Generate a new city and reset this edition’s progress?')){try{localStorage.removeItem('echoFrontier');localStorage.removeItem('frontierSeed')}catch{}location.reload()}}
+
+const N=241,idx=(x,z)=>Math.round(x)+120+(Math.round(z)+120)*N,pt=i=>({x:i%N-120,z:Math.floor(i/N)-120}),wall=new Uint8Array(N*N),nextCell=new Int32Array(N*N),queue=new Int32Array(N*N),around=[1,-1,N,-N]
+for(let [x,z,w,h] of blocks)for(let i=Math.ceil(x-w-.52);i<=x+w+.52;i++)for(let j=Math.ceil(z-h-.52);j<=z+h+.52;j++)if(Math.abs(i)<=120&&Math.abs(j)<=120)wall[idx(i,j)]=1
+for(let i=0;i<N*N;i++){let {x,z}=pt(i);if(Math.max(Math.abs(x),Math.abs(z))>=119)wall[i]=1}
+let dest=-1,path=[],lastPosition=-1
+function distance(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
+let trip=0,lines=[]
+function route(a){
+path=[];trip=0;lines=[p];if(!a)return
+let end=townsNear(a)
+if(distance(p,end)>110){
+let best=Infinity,chosen=[]
+for(let [u,v] of roadGraph){
+let h=u.x===v.x,q={x:h?u.x:Math.max(u.x,Math.min(v.x,p.x)),z:h?Math.max(u.z,Math.min(v.z,p.z)):u.z}
+for(let j of [u,v]){
+let points=[q,j,{x:end.x,z:j.z},end],cost=distance(p,q)*1.7+distance(q,j)+Math.abs(j.x-end.x)+Math.abs(j.z-end.z)
+if(cost<best){best=cost;chosen=points}
+}}
+lines.push(...chosen)}
+lines.push(a)
+for(let j=1;j<lines.length;j++){let u=lines[j-1],v=lines[j],d=distance(u,v);trip+=d
+for(let k=0;k<d&&path.length<84;k++)path.push({x:u.x+(v.x-u.x)*k/d,z:u.z+(v.z-u.z)*k/d})}
+if(path.length<84)path.push(a)
+}
+function km(d){return d>999?(d/1000).toFixed(2)+' km':Math.ceil(d)+' m'}
+function drawMap(el,mini=false){
+let g=el.getContext('2d'),size=el.width,scale=size/(mini?94:3060),w=mini?1:25
+g.save();g.fillStyle='#11262a';g.fillRect(0,0,size,size);g.translate(size/2,size/2);g.scale(scale,scale);if(mini)g.translate(-p.x,-p.z)
+if(mini)g.drawImage(atlas,-120,-120,240,240)
+function dotAt(o,c,r){g.fillStyle=c;g.beginPath();g.arc(o.x,o.z,r,0,7);g.fill()}
+g.lineWidth=mini?7:32;g.strokeStyle='#42595a'
+for(let [u,v] of roadGraph){g.beginPath();g.moveTo(u.x,u.z);g.lineTo(v.x,v.z);g.stroke()}
+g.strokeStyle='#50f8bc';g.lineWidth=mini?1.1:12;g.beginPath();lines.forEach(o=>g.lineTo(o.x,o.z));g.stroke()
+for(let o of stops)if(!p.survey.includes(o.i))dotAt(o,'#f1af58',mini?1.7:12)
+if(mini){
+if(p.scanner)for(let o of loot)if(o.m.visible&&dist(o)<65)dotAt(o,'#7bffe8',.86)
+for(let o of travelers)if(!p.gifts.includes(o.i))dotAt(o,'#68cfff',1.35)
+for(let o of bots)if(dist(o)<35)dotAt(o,'#ff594b',1)
+tasks.forEach((a,i)=>{if(!p.done.includes(i)&&(i>=11||i===p.main))dotAt(a,i<11?'#ffd587':i>=59?'#ff8d68':'#b996ff',1.6)})}
+else for(let o of towns){let c=target()?.town===o.i?'#ffca69':p.visited.includes(o.i)?'#55efc6':'#b4c7c8';dotAt(o,c,52);g.fillStyle=c;g.textAlign='center';g.font='bold 79px Arial';g.fillText(o.name,o.x,o.z-93);g.font='60px Arial';g.fillText(tasks.filter((a,i)=>a.town===o.i&&!p.done.includes(i)&&(i>=11||i===p.main)).length+' jobs',o.x,o.z+148)}
+if(mini&&target())dotAt(target(),'#ffd47a',2.6)
+g.translate(p.x,p.z);g.rotate(-p.yaw);g.scale(w,w);g.fillStyle='white';g.strokeStyle='#101d25';g.lineWidth=.4;g.beginPath();g.moveTo(0,-3);g.lineTo(2,2);g.lineTo(0,1);g.lineTo(-2,2);g.closePath();g.fill();g.stroke();g.restore()}
+function showAtlas(){let m=document.getElementById('map');route(target());drawMap(m);m.onclick=e=>{
+let rect=m.getBoundingClientRect(),x=3060*e.offsetX/rect.width-1530,z=3060*e.offsetY/rect.height-1530,o=townsNear({x,z});if(distance({x,z},o)<290)district(o.i)}}
+function listJobs(i){return tasks.map((a,j)=>p.done.includes(j)||j<11&&j!==p.main||a.town!==i?'':'<button '+(stage?'disabled':'')+' onclick="track('+j+')">'+(j<11?'★ STORY · ':'')+a.title+' · '+km(dist(a))+' · '+a.pay+' cr</button>').join('')}
+function district(i){let o=towns[i];pause('<h2>'+o.name+' · '+km(dist(o))+'</h2><button onclick="play()">Resume</button><button onclick="menu()">World map</button><p>Strong demand for '+goodNames[(i+2)%5].toLowerCase()+'. Local surplus of '+goodNames[i%5].toLowerCase()+'.</p>'+listJobs(i)+'<h3>Freight network</h3>'+(local()&&local().i!==i&&!stage?'<button onclick="freight('+i+')">Carry freight here · '+fare(i)+' cr</button>':'Visit another town to start a delivery here.')+'<p>Freight jobs repeat. Picking a different mission ends your current freight run.</p>')}
+function fare(i){return 35+Math.round(dist(towns[i])*.054)}
+function freight(i){if(!local()||local().i===i||stage)return
+p.ship={x:towns[i].x,z:towns[i].z,town:i,pay:fare(i),title:'Freight to '+towns[i].name,type:'freight',line:'Delivery signed for. We owe you.',v:2}
+p.id=tasks.length;save();play()}
+
+const arrowShape=new T.Shape()
+arrowShape.moveTo(-.42,-.31);for(let [x,y] of [[0,.12],[.42,-.31],[.42,-.04],[0,.42],[-.42,-.04]])arrowShape.lineTo(x,y)
+let arrows=new T.InstancedMesh(new T.ShapeGeometry(arrowShape).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x41ffcf,transparent:true,opacity:.92,side:T.DoubleSide,depthWrite:false}),40);S.add(arrows);arrows.frustumCulled=false
+const radarEl=document.getElementById('radar'),atlas=document.createElement('canvas');atlas.width=atlas.height=960
+let inkMap=atlas.getContext('2d');inkMap.scale(4,4);inkMap.translate(120,120);inkMap.fillStyle='#182a2e';inkMap.fillRect(-120,-120,240,240);inkMap.fillStyle='#1c3b31';inkMap.fillRect(-120,-120,80,240);inkMap.fillStyle='#193f52';inkMap.fillRect(-120,62,240,58)
+for(let o of roads){inkMap.fillStyle=['#405157','#75684c','#856951','#556360'][o.kind];let w=o.horiz?20:4,h=o.horiz?4:20;inkMap.fillRect(o.x-w/2,o.z-h/2,w,h)}
+for(let o of lots){inkMap.fillStyle='#304348';inkMap.fillRect(o.x-6,o.z-6,12,12)}
+
+function navigate(a){
+route(a);let count=0
+for(let j=2;j<Math.min(81,path.length-1);j+=2){let o=path[j],n=path[j+1];tmp.position.set(o.x,o.z>=61&&o.z<131&&Math.abs(o.x)<132?.54:.205,o.z);tmp.rotation.set(0,Math.atan2(o.x-n.x,o.z-n.z),0);tmp.scale.setScalar(1.25+.14*Math.sin(j*.5-t*4));tmp.updateMatrix();arrows.setMatrixAt(count++,tmp.matrix)}
+arrows.count=count;arrows.instanceMatrix.needsUpdate=true;drawMap(radarEl,true)
+let n=path[Math.min(4,path.length-1)]||a
+if(!n){mark.textContent='';return}
+let ang=Math.atan2(n.x-p.x,p.z-n.z)+p.yaw;ang=Math.atan2(Math.sin(ang),Math.cos(ang))
+mark.style.left='50%';mark.textContent=dist(a)<3?'◆ ARRIVED':(Math.abs(ang)>2.45?'↶ Turn around':ang<-.52?'◀ Left':ang>.52?'Right ▶':'↑ Ahead')+' · '+km(trip)
+}
+
+let help='<p>B economy · M regional map · WASD move · T toggle auto-run · Shift sprint · Mouse or arrows look · Click or Space fire · 1–7 change gear · J nearby job · Hold G to preview, release to throw · Q switch grenade · E interact · H heal · F eat · M map, radio & crafting · P pause and dialogue history · R repeat guidance</p>'
+pause('<h1>ECHOES<br><span style="font-size:.45em;letter-spacing:.05em">OF THE</span><br>LAST SIGNAL<span style="color:#ffbd68">.</span></h1><p>Six people disappeared when the grid failed. Trace their last transmissions and decide which outpost survives. Follow the mint arrows. Travel north to Northlight. Search roadside crates and explore roadside stops along the way. Press B in town to trade, convert supplies and build.</p><button onclick="play()">'+(saved?'Resume transmission':'Tune in　 →')+'</button><button onclick="menu()">Field guide</button><button onclick="randomCity()">New city</button>'+help)
+function track(i){if(stage)return;delete p.ship;p.id=i;save();play();guide()}
+function craft(i){let cost=[3,3,4,5+2*p.power,5+2*p.armor][i];if(p.scrap<cost)return;p.scrap-=cost;if(i===0)p.ammo=p.ammo.map((n,j)=>n+[60,100,5,55,36,44,95][j]);if(i===1)p.med+=2;if(i===2)p.bomb+=4;if(i===3)p.power++;if(i===4)p.armor++;save();menu()}
 function menu(){
-pause('<h2>Field desk　 /　'+p.done.length+' of 59</h2><button onclick="play()">Return</button><button onclick="p.voice=!p.voice;window.speechSynthesis?.cancel();menu()">Speech '+(p.voice?'on':'off')+'</button><button onclick="if(confirm(\'Erase this journey?\')){localStorage.removeItem(\'echoLast5\');location.reload()}">Restart</button>'+help+'<canvas id=map width=240 height=240></canvas><p>White is you. Amber is the current relay. Green dots are jobs. '+(stage?'Finish this encounter to switch jobs.':'Select a job below to track it.')+'</p><b>WORKSHOP • '+p.scrap+' SCRAP</b><br>'+['Ammo · 3','2 meds · 3','4 grenades · 4','Power '+p.power+' ↑ · '+(5+p.power*2),'Armor '+p.armor+' ↑ · '+(5+p.armor*2)].map((s,i)=>'<button onclick="craft('+i+')">'+s+'</button>').join('')+'<h3>Radio archive</h3>'+names.map((n,i)=>n+' '+(p.off===i?'OFFLINE':p.mem[i]+'/10')).join('　')+'<div id=log>'+p.log.join('<br>')+'</div><h3>Assignments</h3>'+tasks.map((a,i)=>p.done.includes(i)||i<11&&i!==p.main?'':'<button onclick="track('+i+')">'+(i<11?'★ STORY':names[a.v])+' · '+a.title+' · '+Math.round(dist(a))+' m</button>').join(''))
-let ctx=document.getElementById('map').getContext('2d');ctx.fillStyle='#23535a';ctx.fillRect(0,182,240,58);ctx.fillStyle='#214b39';ctx.fillRect(0,0,80,182);for(let i=0;i<240;i+=20){ctx.fillStyle='#ffffff20';ctx.fillRect(i,0,1,240);ctx.fillRect(0,i,240,1)}
-function point(o,c,w){if(o){ctx.fillStyle=c;ctx.fillRect(o.x+120-w/2,o.z+120-w/2,w,w)}}
-tasks.forEach((a,i)=>{if(i>=11&&!p.done.includes(i))point(a,'#6effbd',3)});point(target(),'orange',7);point(p,'white',5)}
+let a=target()
+pause(`<h2>Frontier　 /　 ${p.done.length} of 91</h2>
+<button onclick="play()">Resume</button><button onclick="economy()">Market & building</button><button onclick="historyPage()">Radio log</button>
+<p><b>${a?a.title+' · '+towns[a.town].name:'Free roam'}</b><br>${brief()}</p>
+<canvas id=map width=640 height=640></canvas>
+<p>Select a town to see jobs or send freight. Gold dots mark survey towers. Mint towns have been visited. ${stage?'Complete the active encounter to switch.':''}</p>
+<button onclick="p.airGap=p.airGap===55?101:55;p.nextAir=Math.max(p.nextAir,p.elapsed+p.airGap);save();menu()">Radio · ${p.airGap===55?'up to 2':'1'} per 100 s</button>
+<button onclick="p.voice=!p.voice;window.speechSynthesis?.cancel();save();menu()">Voice ${p.voice?'on':'off'}</button>
+<h3>Gear · ${p.scrap} scrap</h3>`+['Ammo · 3','2 meds · 3','4 grenades · 4','Power '+p.power+' ↑ · '+(5+p.power*2),'Armor '+p.armor+' ↑ · '+(5+p.armor*2)].map((s,i)=>'<button onclick="craft('+i+')">'+s+'</button>').join('')+help+
+'<h3>Expeditions</h3>'+towns.map(o=>'<h4>'+o.name+'</h4>'+listJobs(o.i)).join('')+'<p>Seed '+city+' · Freight runs '+p.orders+'</p><button onclick="randomCity()">Reset with new world</button>')
+showAtlas()}
 function finish(){let a=target();if(!a)return
-if(a.v===p.off)note('Station silent • archive recovered');else say(a.v,a.line,true)
-p.done.push(p.id);if(p.id<11)p.main++;p.id=p.main<11?p.main:tasks.findIndex((a,i)=>!p.done.includes(i));stage='';party=[];courier.visible=false;p.scrap+=4;p.ammo[0]+=24;p.med++;if(!['choice','end'].includes(a.type))save()
+if(a.v===p.off)note('Station silent • archive recovered');else{if(p.elapsed<p.nextAir){radio.innerHTML='<b>LOG · '+names[a.v]+'</b><br>'+a.line;until=t+7}say(a.v,a.line,true)}
+p.credits+=a.pay;logTrade(a.title+' +'+a.pay+' cr');xp(p.id<11?100:65);note(feedback);p.done.push(p.id);if(p.id<11)p.main++;p.id=p.main<11?p.main:tasks.findIndex((a,i)=>!p.done.includes(i));stage='';party=[];courier.visible=false;p.scrap+=4;p.ammo[0]+=24;p.med++;pending=until+.45;if(!['choice','end'].includes(a.type))save()
 if(a.type==='choice')pause('<h2>One circuit left</h2><p>Mara keeps the nursery warm. Kit guides the last ferry through the fog. The station you disconnect goes silent for the rest of your journey.</p><button onclick="choose(1)">Save Mara</button><button onclick="choose(0)">Save Kit</button>')
 if(a.type==='end')pause('<h2>What counts as a life?</h2><p>'+a.line+'</p><button onclick="ending(true)">Let them change</button><button onclick="ending(false)">Preserve the recordings</button>')}
-function choose(i){p.off=i;save();play();say(1-i,i?'The little ones are warm. I can’t hear the ferry anymore.':'We made shore. I keep calling the nursery.',true)}
-function ending(live){p.loop=!live;save();play();say(2,live?'Good morning. I chose that myself. Tomorrow I might say something else.':'Report received. Channel open. Report received. Channel open.',true)}
+function choose(i){pending=t+7;p.off=i;save();play();say(1-i,i?'The little ones are warm. I can’t hear the ferry anymore.':'We made shore. I keep calling the nursery.',true)}
+function ending(live){pending=t+9;p.loop=!live;save();play();say(2,live?'Good morning. I chose that myself. Tomorrow I might say something else.':'Report received. Channel open. Report received. Channel open.',true)}
 function nearest(){return loot.find(l=>l.m.visible&&dist(l)<2.7)}
 function interact(){let a=target(),l=nearest()
 if(a&&dist(a)<3&&!stage){
+if(a.type==='freight'){let reward=a.pay;p.credits+=reward;p.orders++;xp(80);delete p.ship;p.id=p.main<11?p.main:tasks.findIndex((a,i)=>!p.done.includes(i));logTrade('Freight paid '+reward+' cr');note(feedback);return}
+if(errands(a))return;
 if(a.type==='cache'&&!a.found){a.found=true;note('Case opened • press E to transmit');p.bomb+=2;return}
 if(a.type==='supply'){if(!p.food)return note('Find a green crate for food');p.food--}
 if(['guard','clear','escort'].includes(a.type)){stage=a.type;timer=0;courier.position.set(a.x,1.4,a.z);courier.visible=stage==='escort';for(let i=0;i<(stage==='clear'?5:3);i++)spawn(a.x+Math.cos(i*2)*13,a.z+Math.sin(i*2)*13,true);say(a.v,stage==='escort'?'Stay close to the green courier.':'We have company. Keep this relay online.',true);return}
 finish();return}
-if(l){p.taken.push(l.i);l.m.visible=false;p.scrap+=3;p.food++;p.ammo[gun]+=gun===2?4:36;p.bomb++;note('+3 scrap • food • ammo • grenade');let v=[0,1,2].filter(i=>p.mem[i]<10&&i!==p.off).sort((a,b)=>p.mem[a]-p.mem[b])[0];if(l.i%5===0&&v!=null&&!p.loop)say(v,packs[v][7][p.mem[v]++],true);else chatter(4);save()}}
+if(nearbyStop())return pullOver(nearbyStop());if(closePerson()&&(!p.gifts.includes(closePerson().i)||!l))return visit(closePerson());if(l){xp(10);p.credits+=3;p.taken.push(l.i);l.m.visible=false;p.scrap+=3;p.food++;p.ammo[gun]+=gun===2?4:36;p.bomb++;note('+3 cr • scrap • food • ammo • grenade');let v=[0,1,2].filter(i=>p.mem[i]<10&&i!==p.off).sort((a,b)=>p.mem[a]-p.mem[b])[0];if(l.i%5===0&&v!=null&&!p.loop)say(v,packs[v][7][p.mem[v]++],true);else chatter(4);save()}}
 let ray=new T.Raycaster(),dir=new V,shots=[],dots=Array.from({length:40},()=>part(S,0,0,0,.09,.09,.09,0xffdd70,rock,false))
-function hit(b,n){if(b.hp<=0)return;b.hp-=n*(1+p.power*.22);if(b.hp<=0){S.remove(b.m);p.kills++;p.scrap++;if(!stage)chatter(3)}}
+function hit(b,n){if(b.hp<=0)return;b.hp-=n*(1+p.power*.22);if(b.hp<=0){S.remove(b.m);p.kills++;xp(12);p.scrap++;if(!stage)chatter(3)}}
 let flash=part(S,0,0,0,1,1,1,0xffac45,rock,false);flash.visible=false;let burst=0
 function boom(o){beep(86,.4,'sawtooth');flash.position.copy(o);burst=.28;for(let b of bots)if(b.m.position.distanceTo(o)<7)hit(b,125)}
-function shoot(){if(delay>0)return;delay=[.18,.085,.85][gun];if(!p.ammo[gun])return note('Empty • change gear or craft ammo');p.ammo[gun]--;beep([149,193,72][gun],.1,'sawtooth')
+function shoot(){if(delay>0)return;delay=[.18,.085,.85,.29,.56,.38,.064][gun];if(!p.ammo[gun])return note('Empty • change gear or craft ammo');p.ammo[gun]--;beep([149,193,72,584,285,820,390][gun],.1,'sawtooth')
 C.updateMatrixWorld();ray.setFromCamera({x:0,y:0},C);let best=90,b=null
 for(let q of bots){let d=q.m.position.distanceTo(C.position);if(q.hp>0&&d<best&&ray.ray.distanceToPoint(q.m.position)<1+d*.022){best=d;b=q}}
-if(gun===2)boom(ray.ray.at(best,new V));else if(b)hit(b,gun?22:38)}
+if(gun===2)boom(ray.ray.at(best,new V));else if(b){hit(b,[38,22,0,58,42,32,17][gun]);if(gun===4)for(let o of bots)if(o!==b&&o.m.position.distanceTo(b.m.position)<6)hit(o,34);if(gun===5)b.cd+=2}}
 function arc(go){let o=C.position.clone(),v=C.getWorldDirection(new V).multiplyScalar(16);v.y+=4;let path=[],bounce=0
 for(let i=0;i<40;i++){o.addScaledVector(v,.075);v.y-=.75;if(o.y<.25){o.y=.25;if(sticky) v.set(0,0,0);else{if(v.y<-2)bounce++;v.y*=-.39;v.x*=.62;v.z*=.62}}
 path.push(o.clone());dots[i].position.copy(o)}
 if(go&&p.bomb){p.bomb--;shots.push({path,m:part(S,0,0,0,.25,.25,.25,0xff7621,rock),age:0})}
 return Math.round(dist(o))+' m • '+bounce+' bounces'}
-onkeydown=e=>{let k=e.key.toLowerCase();if(e.repeat)return;if(!active){if(document.getElementById("map")&&(k==="p"||k==="m"))panel.querySelector('button')?.click();return}keys[k]=true;if(k==='m'||k==='p'||k==='escape')menu();if(k==='e')interact();if('123'.includes(k)&&k.length===1)equip(+k-1);if(k==='q')sticky=!sticky;if(k==='h'&&p.med&&p.hp<100){p.med--;p.hp=Math.min(100,p.hp+55)}if(k==='f'&&p.food&&p.hp<100){p.food--;p.hp=Math.min(100,p.hp+22)}}
+onkeydown=e=>{let k=e.key.toLowerCase();if(e.repeat)return;if(!active){if((document.getElementById("map")||panel.querySelector("article"))&&(k==="p"||k==="m"))panel.querySelector('button')?.click();return}keys[k]=true;if(k==='t'){jog=!jog;note(jog?'Auto-run • steer with mouse • T to stop':'Auto-run off')}if(k==='w'||k==='s')jog=false;if(k==='j'&&localJob()>=11)track(localJob());if(k==='m'||k==='escape')menu();if(k==='b'){feedback='';economy()}if(k==='p')historyPage();if(k==='r')guide();if(k==='e')interact();if('1234567'.includes(k)&&k.length===1)equip(+k-1);if(k==='q')sticky=!sticky;if(k==='h'&&p.med&&p.hp<100){p.med--;p.hp=Math.min(100,p.hp+55)}if(k==='f'&&p.food&&p.hp<100){p.food--;p.hp=Math.min(100,p.hp+22)}}
 onkeyup=e=>{let k=e.key.toLowerCase();if(active&&keys.g&&k==='g')arc(true);keys[k]=false}
 R.domElement.onmousedown=()=>{if(active){fire=true;R.domElement.requestPointerLock?.()?.catch(()=>{})}}
 onmouseup=()=>fire=false;onmousemove=e=>{if(active&&(document.pointerLockElement||fire)){p.yaw-=e.movementX*.0025;C.rotation.x-=e.movementY*.0025}}
 onblur=()=>{if(active)menu()}
-let last=0,shadowX=999,shadowZ=999,ambient=20,eventAt=65
+let last=0,shadowX=999,shadowZ=999,ambient=85,eventAt=65
 function frame(ms){let dt=Math.min(.06,(ms-last)/1000);last=ms;requestAnimationFrame(frame)
 if(!active&&clock)return
-clock++;t+=active?dt:0;let k=a=>+!!keys[a],a=target()
+clock++;t+=active?dt:0;if(active){p.elapsed+=dt;produce()}let k=a=>+!!keys[a],a=target()
 p.yaw+=(k('arrowleft')-k('arrowright'))*dt*2;C.rotation.y=p.yaw;C.rotation.x=T.MathUtils.clamp(C.rotation.x+(k('arrowup')-k('arrowdown'))*dt*1.5,-1.35,1.35)
-let f=k('w')-k('s'),s=k('d')-k('a'),speed=dt*(keys.shift?10:5)/Math.max(1,Math.hypot(f,s)),sn=Math.sin(p.yaw),cs=Math.cos(p.yaw)
-function free(x,z){return Math.max(Math.abs(x),Math.abs(z))<119&&!blocks.some(([u,v,w,h])=>Math.abs(x-u)<w+.27&&Math.abs(z-v)<h+.27)}
+if(a&&dist(a)<2.5)jog=false;let f=(jog?1:k('w'))-k('s'),s=k('d')-k('a'),speed=dt*((keys.shift?7:5)*(1+.1*p.boots))/Math.max(1,Math.hypot(f,s)),sn=Math.sin(p.yaw),cs=Math.cos(p.yaw)
+function free(x,z){return Math.max(Math.abs(x),Math.abs(z))<1390&&!offroad.some(([u,v,w,h])=>Math.abs(x-u)<w+.25&&Math.abs(z-v)<h+.25)&&!blocks.some(([u,v,w,h])=>Math.abs(x-u)<w+.27&&Math.abs(z-v)<h+.27)}
 let x=p.x+speed*(cs*s-sn*f),z=p.z-speed*(cs*f+sn*s);if(free(x,p.z))p.x=x;if(free(p.x,z))p.z=z
 C.position.set(p.x,1.7+.045*Math.sin(t*12)*!!(f||s),p.z);sky.position.copy(C.position)
-if(Math.hypot(shadowX-p.x,shadowZ-p.z)>12){shadowX=p.x;shadowZ=p.z;sun.position.set(p.x+35,53,p.z-65);sun.target.position.set(p.x,0,p.z);R.shadowMap.needsUpdate=true}
+if(Math.hypot(shadowX-p.x,shadowZ-p.z)>12){shadowX=p.x;shadowZ=p.z;sun.position.set(p.x+36,29,p.z-80);sun.target.position.set(p.x,0,p.z);R.shadowMap.needsUpdate=true}
 let wet=Math.max(0,Math.sin(t*.041-1));rain.visible=wet>.25;rain.position.copy(C.position);if(rain.visible)for(let m of rain.children)m.position.y=(m.position.y+12-dt*14)%12
 sky.material.uniforms.wet.value=wet;S.fog.density=.013+.014*wet;S.fog.color.set(0xffdfbb).lerp(new T.Color(0x788f97),wet);sun.intensity=1.55-wet;water.position.y=.34+.05*Math.sin(t)
 delay-=dt;if(fire||keys[' '])shoot();tool.position.set(.28,-.28+.012*Math.sin(t*3),-.56+Math.max(0,delay)*.16)
 burst-=dt;flash.visible=burst>0;flash.scale.setScalar(1+Math.max(0,burst)*15)
 shots=shots.filter(q=>{q.age+=dt;let o=q.path[Math.min(39,Math.floor(q.age/.075))];q.m.position.copy(o);if(q.age<3)return true;boom(o);S.remove(q.m);return false})
-if(t>ambient){chatter(p.loop?0:(p.done.length&&r()<.4?6:5));ambient=t+25}
-if(t>eventAt&&!stage){eventAt=t+85;note('Patrol surge • recover extra scrap');for(let i=0;i<3;i++)spawn(p.x+18,p.z+i*4)}
+animatePeople();if(pending&&t>=pending){pending=0;if(p.elapsed>=p.nextAir)guide()}if(t>ambient&&!stage&&(!a||dist(a)>380)){chatter(p.loop?0:(5));ambient=t+87}
+if(t>eventAt&&!stage&&(!a||dist(a)>125)){eventAt=t+122;bots=bots.filter(b=>{if(dist(b)<180)return true;S.remove(b.m);return false});note('Patrol surge • recover extra scrap');for(let i=0;i<3;i++)spawn(p.x-17*Math.sin(p.yaw)+i*3,p.z-17*Math.cos(p.yaw)+i*3)}
 let hurt=false
 bots=bots.filter(b=>b.hp>0)
 for(let b of bots){let d=dist(b);if(d<23||party.includes(b)){if(d>4){b.x+=(p.x-b.x)*dt*2.1/d;b.z+=(p.z-b.z)*dt*2.1/d}
 if(d<15){if(!b.seen){chatter(1);b.seen=true}b.cd-=dt;if(b.cd<=0){b.cd=2.8;p.hp-=8/(1+.25*p.armor);hurt=true;beep(94);if(p.hp<45)chatter(2)}}}
 b.m.position.set(b.x,1.9+.36*Math.sin(t*2+b.z),b.z);b.m.lookAt(C.position)}
 veil.style.boxShadow=hurt?'inset 0 0 110px red':p.hp<35?'inset 0 0 60px #ae251a':'none'
-if(p.hp<=0){p.hp=100;p.x=0;p.z=4;p.med=Math.max(2,p.med);party.forEach(b=>hit(b,999));stage='';party=[];courier.visible=false;bots.filter(b=>dist(b)<22).forEach(b=>hit(b,999));pause('<h2>Signal lost</h2><p>Recovered at the central relay. Your inventory is intact. Restart the interrupted job at its marker.</p><button onclick="play()">Reconnect</button>');return}
-let objective=a,action='Follow the signal',remaining=party.filter(b=>b.hp>0).length
+if(p.hp<=0){p.hp=100;let safe=towns.filter(o=>p.visited.includes(o.i)).sort((a,b)=>dist(a)-dist(b))[0];p.x=safe.x;p.z=safe.z+4;p.med=Math.max(2,p.med);party.forEach(b=>hit(b,999));stage='';party=[];courier.visible=false;bots.filter(b=>dist(b)<22).forEach(b=>hit(b,999));pause('<h2>Signal lost</h2><p>Recovered in the nearest visited town. Your inventory is intact. Restart the interrupted job at its marker.</p><button onclick="play()">Reconnect</button>');return}
+let objective=a,action=instruction(a),remaining=party.filter(b=>b.hp>0).length
 if(stage==='escort'){objective=courier.position;let near=dist(objective)<7;if(near)timer+=dt;objective.x=a.x+(a.x>0?-1:1)*timer*2;action=near?'Escort • '+Math.ceil(12-timer)+' s':'Catch the green courier';if(timer>=12)finish()}
 else if(stage){if(dist(a)<15)timer+=dt;action=stage==='guard'?'Stay within 15 m • '+Math.max(0,Math.ceil(15-timer))+' s • '+remaining+' drones':'Clear '+remaining+' drones';if(!remaining&&(stage==='clear'||timer>=15))finish()}
-beacon.visible=!!a;if(a)beacon.position.set(a.x,0,a.z)
-if(objective){let theta=Math.atan2(objective.x-p.x,p.z-objective.z)+p.yaw,ang=Math.atan2(Math.sin(theta),Math.cos(theta));mark.style.left=(50+Math.max(-43,Math.min(43,ang*45)))+'%';mark.textContent=(ang<-.9?'◀ ':ang>.9?'▶ ':'◇ ')+Math.round(dist(objective))+' m'}else mark.textContent=''
-let region=p.z>62?'DROWNED PORT':p.x<-40?'CEDAR BASIN':p.x>40?'IRON YARDS':'OLD CITY'
-job.innerHTML='<b>'+region+'　 /　 M • MAP</b>\n'+(a?a.title+'\n'+action:'All signals recovered')
-stats.innerHTML='<b>♥ '+Math.ceil(p.hp)+'　 H '+p.med+' MED　 F '+p.food+' FOOD</b>\n'+['Rifle','Machine gun','Launcher'][gun]+'　'+p.ammo[gun]+'　 G '+p.bomb+' '+(sticky?'sticky':'frag')+'　 ⚙ '+p.scrap
-dots.forEach(m=>m.visible=!!keys.g);hint.textContent=keys.g?arc(false):expires>t?notice:a&&dist(a)<3&&!stage?' E  /  '+a.type.toUpperCase()+' ':nearest()?' E  /  SALVAGE ':''
-radio.hidden=t>until
-if(clock%150===0)save()
-R.render(S,C)}
+placeMarker(a)
+let here=local()
+if(here&&!p.visited.includes(here.i)){p.visited.push(here.i);p.credits+=20;xp(35);note(here.name+' • +20 cr • B to trade and build');save()}
+for(let v of homeGroups)v.g.visible=dist(v.o)<175
+navigate(objective)
+for(let i=11;i<pins.length;i++){let m=pins[i];m.position.set(tasks[i].x,1.9,tasks[i].z);m.visible=i!==p.id&&!p.done.includes(i)&&dist(tasks[i])<25;m.rotation.y=t}
+let region=(jog?'▶ ':'')+(here?here.name.toUpperCase():'WILDERNESS')
+job.innerHTML='<b>'+region+'　 /　 '+(p.id<11?'STORY '+(p.id+1)+'/11':'CONTRACT')+'</b>\n'+(a?'<strong>'+a.title+'</strong>\n'+action+'\n<small>M Map　 B Market　 T Run</small>':'All signals recovered')
+stats.innerHTML='<b>LV '+level()+' · '+p.xp%120+'/120 XP　 ♥ '+Math.ceil(p.hp)+'　 H '+p.med+' MED　 F '+p.food+' FOOD</b>\n'+gearNames[gun]+'　'+p.ammo[gun]+'　 G '+p.bomb+' '+(sticky?'sticky':'frag')+'　 ⚙ '+p.scrap+' · '+p.credits+' cr'
+dots.forEach(m=>m.visible=!!keys.g);hint.textContent=keys.g?arc(false):expires>t?notice:a&&dist(a)<3&&!stage?instruction(a):closePerson()&&(!p.gifts.includes(closePerson().i)||!nearest())?' E  /  Talk to '+closePerson().name+' ':nearest()?' E  /  SALVAGE ':''
+if(localJob()>=11&&(!a||dist(a)>3)&&!closePerson()&&!keys.g)hint.textContent=' J • Track '+tasks[localJob()].title+'  /  +65 XP '
+if(nearbyStop())hint.textContent=' E • '+encounters[nearbyStop().i%6][0]+' • Choose reward ';radio.hidden=t>until
+if(clock%120===0&&active)save()
+renderWorld(wet)}
 window.startedGame=true;requestAnimationFrame(frame)
 </script>
